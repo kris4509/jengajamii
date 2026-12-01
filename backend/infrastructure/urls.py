@@ -3,8 +3,9 @@ from django.urls import path
 from .views import (
     CountyListView,
     InfrastructureCategoryListView,
-    InfrastructureReportCreateView,
+    InfrastructureReportListCreateView,
     InfrastructureReportStatusTransitionView,
+    PublicInfrastructureReportDetailView,
     SubCountyListView,
     WardListView,
 )
@@ -24,7 +25,12 @@ urlpatterns = [
         WardListView.as_view(),
         name='wards',
     ),
-    path('reports/', InfrastructureReportCreateView.as_view(), name='report-list'),
+    path('reports/', InfrastructureReportListCreateView.as_view(), name='report-list'),
+    path(
+        'reports/<int:pk>/',
+        PublicInfrastructureReportDetailView.as_view(),
+        name='report-detail',
+    ),
     path(
         'reports/<int:report_id>/status/',
         InfrastructureReportStatusTransitionView.as_view(),

@@ -150,7 +150,7 @@ class InfrastructureApiTests(APITestCase):
             'longitude': '36.789000',
         }
 
-    def create_report_with_initial_history(self, status_value=None):
+    def create_report_with_initial_history(self, status_value=None, is_public=False):
         report_status = status_value or InfrastructureReport.Status.SUBMITTED
         report = InfrastructureReport.objects.create(
             reporter=self.reporter,
@@ -159,6 +159,7 @@ class InfrastructureApiTests(APITestCase):
             title='Damaged road surface',
             description='A large pothole is affecting traffic.',
             status=report_status,
+            is_public=is_public,
         )
         InfrastructureReportStatusHistory.objects.create(
             report=report,
@@ -413,6 +414,87 @@ class InfrastructureApiTests(APITestCase):
 
         self.assertEqual(rejected.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(accepted.status_code, status.HTTP_201_CREATED)
+
+    def test_public_report_list_and_detail_exclude_private_reports_and_uploads(self):
+        private_report = self.create_report_with_initial_history()
+        public_report = self.create_report_with_initial_history(is_public=True)
+        InfrastructureReportImage.objects.create(
+            report=public_report,
+            image=self.image_upload(),
+        )
+        client = APIClient()
+
+        list_response = cast(Response, client.get(self.report_url))
+        detail_response = cast(
+            Response,
+            client.get(reverse('infrastructure:report-detail', args=(public_report.pk,))),
+        )
+        private_detail_response = cast(
+            Response,
+            client.get(reverse('infrastructure:report-detail', args=(private_report.pk,))),
+        )
+
+        self.assertEqual(list_response.status_code, status.HTTP_200_OK)
+        public_reports = response_list(list_response)
+        self.assertEqual(len(public_reports), 1)
+        self.assertEqual(public_reports[0]['reference'], public_report.reference)
+        self.assertNotIn('reporter', public_reports[0])
+        self.assertNotIn('images', public_reports[0])
+        self.assertEqual(detail_response.status_code, status.HTTP_200_OK)
+        detail_data = response_mapping(detail_response)
+        self.assertNotIn('reporter', detail_data)
+        self.assertNotIn('images', detail_data)
+        self.assertEqual(private_detail_response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_public_report_filters_search_and_reject_invalid_values(self):
+        county = self.ward.subcounty.county
+        subcounty = self.ward.subcounty
+        public_report = InfrastructureReport.objects.create(
+            reporter=self.reporter,
+            category=self.category,
+            ward=self.ward,
+            title='Published bridge repair',
+            description='A damaged bridge near the market.',
+            is_public=True,
+        )
+        InfrastructureCategory.objects.create(name='Water supply')
+        other_county = County.objects.create(code='001', name='Mombasa')
+        other_subcounty = SubCounty.objects.create(county=other_county, name='Nyali')
+        other_ward = Ward.objects.create(subcounty=other_subcounty, name='Mkomani')
+        InfrastructureReport.objects.create(
+            reporter=self.reporter,
+            category=InfrastructureCategory.objects.get(name='Water supply'),
+            ward=other_ward,
+            title='Water pipe leak',
+            description='A pipe is leaking near the market.',
+            is_public=True,
+        )
+        client = APIClient()
+        filtered_response = cast(
+            Response,
+            client.get(
+                self.report_url,
+                {
+                    'search': 'bridge',
+                    'category': self.category.pk,
+                    'status': InfrastructureReport.Status.SUBMITTED,
+                    'county': county.pk,
+                    'subcounty': subcounty.pk,
+                    'ward': self.ward.pk,
+                },
+            ),
+        )
+        invalid_response = cast(
+            Response,
+            client.get(self.report_url, {'status': 'not-a-status'}),
+        )
+
+        self.assertEqual(filtered_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [report['reference'] for report in response_list(filtered_response)],
+            [public_report.reference],
+        )
+        self.assertEqual(invalid_response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_field_verifier_and_administrator_transitions_record_actor_and_history(self):
         report = self.create_report_with_initial_history()

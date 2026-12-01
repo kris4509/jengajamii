@@ -59,3 +59,9 @@
 - **Decision:** Only field verifiers and administrators may change report status. Allowed transitions are submitted to under review or rejected; under review to verified, referred or rejected; verified to referred or resolved; and referred to resolved. Resolved and rejected reports are terminal. Transition notes are optional.
 - **Reason:** Preserve a controlled review lifecycle and record who made each status change without allowing citizens or organisations to moderate reports.
 - **Consequences:** Status changes are available through a CSRF-protected API; the status and history entry are written atomically.
+
+### Public Infrastructure Watch listings
+
+- **Decision:** Public listing, search, filters, details and map markers include only reports explicitly marked public. Public responses omit reporter details and image URLs; coordinates are used only for published map markers.
+- **Reason:** Keep unreviewed submissions private and limit public exposure to content approved for publication.
+- **Consequences:** Public listings may be empty until a moderation workflow publishes reports. Citizen-owned report history remains available only through a separate authenticated dashboard.

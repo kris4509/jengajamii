@@ -1,10 +1,12 @@
-from typing import cast
+from typing import TypedDict, cast
 
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -22,10 +24,21 @@ from .serializers import (
     CountySerializer,
     InfrastructureCategorySerializer,
     InfrastructureReportCreateSerializer,
+    InfrastructureReportFiltersSerializer,
+    PublicInfrastructureReportSerializer,
     InfrastructureReportStatusTransitionSerializer,
     SubCountySerializer,
     WardSerializer,
 )
+
+
+class InfrastructureReportFilters(TypedDict, total=False):
+    search: str
+    category: int
+    status: str
+    county: int
+    subcounty: int
+    ward: int
 
 
 class InfrastructureCategoryListView(generics.ListAPIView):
@@ -64,13 +77,65 @@ class WardListView(generics.ListAPIView):
         return Ward.objects.filter(subcounty=subcounty)
 
 
-class InfrastructureReportCreateView(generics.CreateAPIView):
-    permission_classes = (IsAuthenticated,)
+class InfrastructureReportListCreateView(generics.ListCreateAPIView):
     parser_classes = (MultiPartParser, FormParser, JSONParser)
-    serializer_class = InfrastructureReportCreateSerializer
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def get_serializer_class(self):
+        if self.request.method == 'GET':
+            return PublicInfrastructureReportSerializer
+        return InfrastructureReportCreateSerializer
+
+    def get_queryset(self):
+        request = cast(Request, self.request)
+        filter_serializer = InfrastructureReportFiltersSerializer(
+            data=request.query_params,
+        )
+        filter_serializer.is_valid(raise_exception=True)
+        filters = cast(InfrastructureReportFilters, filter_serializer.validated_data)
+        reports = InfrastructureReport.objects.filter(is_public=True).select_related(
+            'category',
+            'ward__subcounty__county',
+        )
+
+        if search := filters.get('search'):
+            reports = reports.filter(
+                Q(reference__icontains=search)
+                | Q(title__icontains=search)
+                | Q(description__icontains=search)
+                | Q(location_detail__icontains=search)
+                | Q(category__name__icontains=search)
+                | Q(ward__name__icontains=search)
+                | Q(ward__subcounty__name__icontains=search)
+                | Q(ward__subcounty__county__name__icontains=search)
+            )
+        if category := filters.get('category'):
+            reports = reports.filter(category_id=category)
+        if status_value := filters.get('status'):
+            reports = reports.filter(status=status_value)
+        if county := filters.get('county'):
+            reports = reports.filter(ward__subcounty__county_id=county)
+        if subcounty := filters.get('subcounty'):
+            reports = reports.filter(ward__subcounty_id=subcounty)
+        if ward := filters.get('ward'):
+            reports = reports.filter(ward_id=ward)
+        return reports
 
     def perform_create(self, serializer):
         serializer.save(reporter=self.request.user)
+
+
+class PublicInfrastructureReportDetailView(generics.RetrieveAPIView):
+    permission_classes = (AllowAny,)
+    serializer_class = PublicInfrastructureReportSerializer
+    queryset = InfrastructureReport.objects.filter(is_public=True).select_related(
+        'category',
+        'ward__subcounty__county',
+    )
 
 
 class CanTransitionInfrastructureReportStatus(BasePermission):

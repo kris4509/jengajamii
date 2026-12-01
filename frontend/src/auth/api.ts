@@ -46,6 +46,41 @@ export interface CreatedInfrastructureReport {
   is_public: boolean
 }
 
+export type InfrastructureReportStatus =
+  | 'submitted'
+  | 'under_review'
+  | 'verified'
+  | 'referred'
+  | 'resolved'
+  | 'rejected'
+
+export interface PublicInfrastructureReport {
+  id: number
+  reference: string
+  category: number
+  category_name: string
+  ward: number | null
+  ward_name: string | null
+  subcounty_name: string | null
+  county_name: string | null
+  location_detail: string
+  title: string
+  description: string
+  latitude: string | null
+  longitude: string | null
+  status: InfrastructureReportStatus
+  submitted_at: string
+}
+
+export interface InfrastructureReportFilters {
+  search?: string
+  category?: string
+  status?: string
+  county?: string
+  subcounty?: string
+  ward?: string
+}
+
 interface ApiErrorBody {
   detail?: string
   [key: string]: unknown
@@ -212,6 +247,24 @@ export function getSubCounties(countyId: number): Promise<SubCountyOption[]> {
 
 export function getWards(subcountyId: number): Promise<WardOption[]> {
   return request<WardOption[]>(apiUrl, `infrastructure/subcounties/${subcountyId}/wards/`)
+}
+
+export function getPublicInfrastructureReports(
+  filters: InfrastructureReportFilters = {},
+): Promise<PublicInfrastructureReport[]> {
+  const searchParams = new URLSearchParams()
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value?.trim()) searchParams.set(key, value.trim())
+  })
+  const query = searchParams.toString()
+  return request<PublicInfrastructureReport[]>(
+    apiUrl,
+    `infrastructure/reports/${query ? `?${query}` : ''}`,
+  )
+}
+
+export function getPublicInfrastructureReport(reportId: number): Promise<PublicInfrastructureReport> {
+  return request<PublicInfrastructureReport>(apiUrl, `infrastructure/reports/${reportId}/`)
 }
 
 export function submitInfrastructureReport(formData: FormData): Promise<CreatedInfrastructureReport> {

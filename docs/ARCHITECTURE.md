@@ -27,6 +27,8 @@ must be loaded from a maintained source. Authenticated report submission accepts
 JPEG, PNG or WebP images (5 MiB each); embedded metadata is retained, and submission responses
 do not expose image URLs. Field verifiers and administrators can change report status through a
 controlled, atomic transition endpoint; citizens and organisations cannot moderate reports.
+Public report search, filters, details and map markers include only reports marked public; public
+responses omit reporter details and image URLs.
 
 ### Community Aid
 
@@ -63,13 +65,13 @@ superusers are created with `createsuperuser`.
 
 ## Database relationships
 
-Infrastructure locations form a county → sub-county → ward hierarchy. Sub-county names are unique within a county and ward names within a sub-county. Reports may reference a ward or provide coordinates, have a generated reference and begin in the submitted, non-public state. Report status history stores the previous and new status, actor, note and timestamp rather than relying on free-text workflow state. Allowed transitions are submitted to under review or rejected; under review to verified, referred or rejected; verified to referred or resolved; and referred to resolved. Resolved and rejected are terminal. Public listing and moderation interfaces are not yet implemented.
+Infrastructure locations form a county → sub-county → ward hierarchy. Sub-county names are unique within a county and ward names within a sub-county. Reports may reference a ward or provide coordinates, have a generated reference and begin in the submitted, non-public state. Report status history stores the previous and new status, actor, note and timestamp rather than relying on free-text workflow state. Allowed transitions are submitted to under review or rejected; under review to verified, referred or rejected; verified to referred or resolved; and referred to resolved. Resolved and rejected are terminal. Public report reads filter to explicitly published records; the moderation workflow and citizen-owned history are not yet implemented.
 
 Organisation verification and campaign approval remain separate workflow models.
 
 ## API design
 
-REST resources will use `/api/v1/` conventions. Initial resource groups will cover auth, reports, organisations, campaigns, contributions, locations, notifications and audit logs.
+REST resources will use `/api/v1/` conventions. Infrastructure reports support authenticated creation and public listing/detail reads at `/api/v1/infrastructure/reports/`; public list reads accept search, category, status and location filters. Status transitions use a separate role-restricted endpoint. Other resource groups will cover auth, organisations, campaigns, contributions, locations, notifications and audit logs.
 
 ## Planned file storage
 

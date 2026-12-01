@@ -206,6 +206,52 @@ class InfrastructureReportCreateSerializer(serializers.ModelSerializer):
         return report
 
 
+class InfrastructureReportFiltersSerializer(serializers.Serializer):
+    search = serializers.CharField(required=False, allow_blank=True, max_length=200)
+    category = serializers.IntegerField(required=False, min_value=1)
+    status = serializers.ChoiceField(
+        choices=InfrastructureReport.Status.choices,
+        required=False,
+    )
+    county = serializers.IntegerField(required=False, min_value=1)
+    subcounty = serializers.IntegerField(required=False, min_value=1)
+    ward = serializers.IntegerField(required=False, min_value=1)
+
+
+class PublicInfrastructureReportSerializer(serializers.ModelSerializer):
+    category_name = serializers.CharField(source='category.name', read_only=True)
+    ward_name = serializers.CharField(source='ward.name', read_only=True, allow_null=True)
+    subcounty_name = serializers.SerializerMethodField()
+    county_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = InfrastructureReport
+        fields = (
+            'id',
+            'reference',
+            'category',
+            'category_name',
+            'ward',
+            'ward_name',
+            'subcounty_name',
+            'county_name',
+            'location_detail',
+            'title',
+            'description',
+            'latitude',
+            'longitude',
+            'status',
+            'submitted_at',
+        )
+        read_only_fields = fields
+
+    def get_subcounty_name(self, report):
+        return report.ward.subcounty.name if report.ward else None
+
+    def get_county_name(self, report):
+        return report.ward.subcounty.county.name if report.ward else None
+
+
 class InfrastructureReportStatusTransitionSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=InfrastructureReport.Status.choices)
     note = serializers.CharField(required=False, allow_blank=True, default='')

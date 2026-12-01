@@ -52,7 +52,7 @@
 - [x] Create infrastructure category, report, status-history and Kenyan location models with generated report references.
 - [x] Implement authenticated report submission, validation and image uploads.
 - [x] Record controlled report status transitions with the acting user and history entry.
-- [ ] Build report listing, detail, search, filters and map.
+- [x] Build public report listing, detail, search, filters and map for approved reports.
 - [ ] Build citizen report dashboard.
 - [ ] Implement admin moderation, verification and referral.
 - [ ] Test the complete reporting workflow and ownership permissions.

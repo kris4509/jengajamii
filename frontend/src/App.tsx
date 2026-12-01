@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { AuthProvider } from './auth/AuthContext'
 import {
   confirmPasswordReset,
   formatApiError,
   getCounties,
   getInfrastructureCategories,
+  getPublicInfrastructureReport,
+  getPublicInfrastructureReports,
   getSubCounties,
   getWards,
   registerCitizen,
@@ -17,7 +21,10 @@ import {
 import type {
   CountyOption,
   CreatedInfrastructureReport,
+  InfrastructureReportFilters,
+  InfrastructureReportStatus,
   InfrastructureCategory,
+  PublicInfrastructureReport,
   SubCountyOption,
   WardOption,
 } from './auth/api'
@@ -207,16 +214,365 @@ function SimplePage({ title, description }: { title: string; description: string
 }
 
 function InfrastructurePage() {
+  const [categories, setCategories] = useState<InfrastructureCategory[]>([])
+  const [counties, setCounties] = useState<CountyOption[]>([])
+  const [filters, setFilters] = useState<InfrastructureReportFilters>({})
+  const [appliedFilters, setAppliedFilters] = useState<InfrastructureReportFilters>({})
+  const [reports, setReports] = useState<PublicInfrastructureReport[]>([])
+  const [referenceError, setReferenceError] = useState<string | null>(null)
+  const [reportsError, setReportsError] = useState<string | null>(null)
+  const [loadingReports, setLoadingReports] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    Promise.all([getInfrastructureCategories(), getCounties()])
+      .then(([loadedCategories, loadedCounties]) => {
+        if (active) {
+          setCategories(loadedCategories)
+          setCounties(loadedCounties)
+        }
+      })
+      .catch((reason: unknown) => {
+        if (active) setReferenceError(formatApiError(reason))
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    getPublicInfrastructureReports(appliedFilters)
+      .then((loadedReports) => {
+        if (active) setReports(loadedReports)
+      })
+      .catch((reason: unknown) => {
+        if (active) {
+          setReports([])
+          setReportsError(formatApiError(reason))
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingReports(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [appliedFilters])
+
+  function updateFilter(field: 'search' | 'category' | 'status' | 'county', value: string) {
+    setFilters((current) => ({ ...current, [field]: value }))
+  }
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setLoadingReports(true)
+    setReportsError(null)
+    setReports([])
+    const nextFilters: InfrastructureReportFilters = {}
+    if (filters.search?.trim()) nextFilters.search = filters.search.trim()
+    if (filters.category) nextFilters.category = filters.category
+    if (filters.status) nextFilters.status = filters.status
+    if (filters.county) nextFilters.county = filters.county
+    setAppliedFilters(nextFilters)
+  }
+
+  function clearFilters() {
+    setLoadingReports(true)
+    setReportsError(null)
+    setReports([])
+    setFilters({})
+    setAppliedFilters({})
+  }
+
+  const hasActiveFilters = Object.values(appliedFilters).some(Boolean)
+
   return (
     <Layout>
-      <section className="module-hero">
-        <div className="container narrow">
-          <p className="eyebrow">JENGAJAMII PLATFORM</p>
-          <h1>Infrastructure Watch</h1>
-          <p>Document damaged or neglected public infrastructure and follow approved reports as they progress.</p>
-          <Link className="button button-orange report-landing-cta" to="/infrastructure/report">
-            Submit a report
-          </Link>
+      <section className="infrastructure-browse-section">
+        <div className="container">
+          <div className="infrastructure-browse-header">
+            <div>
+              <p className="eyebrow">JENGAJAMII PLATFORM</p>
+              <h1>Infrastructure Watch</h1>
+              <p>Explore approved community reports and follow their progress.</p>
+            </div>
+            <Link className="button button-orange" to="/infrastructure/report">Submit a report</Link>
+          </div>
+
+          {referenceError && <p className="form-error" role="alert">{referenceError}</p>}
+          <form className="report-filter-form" onSubmit={applyFilters}>
+            <label>
+              Search reports
+              <input
+                type="search"
+                value={filters.search ?? ''}
+                onChange={(event) => updateFilter('search', event.target.value)}
+                placeholder="Reference, issue or location"
+              />
+            </label>
+            <label>
+              Category
+              <select
+                value={filters.category ?? ''}
+                onChange={(event) => updateFilter('category', event.target.value)}
+              >
+                <option value="">All categories</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>{category.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Status
+              <select
+                value={filters.status ?? ''}
+                onChange={(event) => updateFilter('status', event.target.value)}
+              >
+                <option value="">All statuses</option>
+                {INFRASTRUCTURE_REPORT_STATUSES.map((statusOption) => (
+                  <option key={statusOption.value} value={statusOption.value}>{statusOption.label}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              County
+              <select
+                value={filters.county ?? ''}
+                onChange={(event) => updateFilter('county', event.target.value)}
+              >
+                <option value="">All counties</option>
+                {counties.map((county) => (
+                  <option key={county.id} value={county.id}>{county.name}</option>
+                ))}
+              </select>
+            </label>
+            <div className="report-filter-actions">
+              <button className="button button-orange" type="submit">Apply filters</button>
+              <button className="button button-outline" type="button" onClick={clearFilters}>Clear</button>
+            </div>
+          </form>
+
+          <div className="infrastructure-browse-grid">
+            <section className="report-map-panel" aria-labelledby="report-map-title">
+              <h2 id="report-map-title">Published report map</h2>
+              <p>Map markers are shown only for reports explicitly published for the community.</p>
+              <InfrastructureReportMap reports={reports} />
+            </section>
+            <section className="public-report-list" aria-labelledby="public-reports-title">
+              <div className="public-report-list-heading">
+                <h2 id="public-reports-title">Approved reports</h2>
+                {!loadingReports && <span>{reports.length} {reports.length === 1 ? 'report' : 'reports'}</span>}
+              </div>
+              {loadingReports && <p className="report-loading" role="status">Loading approved reports…</p>}
+              {reportsError && <p className="form-error" role="alert">{reportsError}</p>}
+              {!loadingReports && !reportsError && reports.length === 0 && (
+                <div className="report-empty-state" role="status">
+                  <h3>{hasActiveFilters ? 'No matching reports' : 'No published reports yet'}</h3>
+                  <p>
+                    {hasActiveFilters
+                      ? 'Try changing or clearing your filters.'
+                      : 'Submitted reports stay private until they are reviewed and approved for publication.'}
+                  </p>
+                </div>
+              )}
+              {reports.length > 0 && (
+                <ul className="public-report-cards">
+                  {reports.map((report) => (
+                    <li key={report.id}>
+                      <article className="public-report-card">
+                        <div className="public-report-card-meta">
+                          <span>{report.category_name}</span>
+                          <span className={`report-status-badge report-status-${report.status}`}>
+                            {getInfrastructureReportStatusLabel(report.status)}
+                          </span>
+                        </div>
+                        <h3>
+                          <Link to={`/infrastructure/reports/${report.id}`}>{report.title}</Link>
+                        </h3>
+                        <p>{report.description}</p>
+                        <dl>
+                          <div><dt>Location</dt><dd>{getInfrastructureReportLocation(report)}</dd></div>
+                          <div><dt>Reference</dt><dd>{report.reference}</dd></div>
+                          <div><dt>Submitted</dt><dd>{formatReportDate(report.submitted_at)}</dd></div>
+                        </dl>
+                        <Link className="text-link" to={`/infrastructure/reports/${report.id}`}>
+                          View report details
+                        </Link>
+                      </article>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
+const INFRASTRUCTURE_REPORT_STATUSES: { value: InfrastructureReportStatus; label: string }[] = [
+  { value: 'submitted', label: 'Submitted' },
+  { value: 'under_review', label: 'Under review' },
+  { value: 'verified', label: 'Verified' },
+  { value: 'referred', label: 'Referred' },
+  { value: 'resolved', label: 'Resolved' },
+  { value: 'rejected', label: 'Rejected' },
+]
+
+function getInfrastructureReportStatusLabel(status: InfrastructureReportStatus) {
+  return INFRASTRUCTURE_REPORT_STATUSES.find((option) => option.value === status)?.label ?? status
+}
+
+function getInfrastructureReportLocation(report: PublicInfrastructureReport) {
+  const administrativeLocation = [
+    report.ward_name,
+    report.subcounty_name,
+    report.county_name,
+  ].filter(Boolean).join(', ')
+  return administrativeLocation || report.location_detail || 'Location not specified'
+}
+
+function formatReportDate(value: string) {
+  return new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(value))
+}
+
+function InfrastructureReportMap({ reports }: { reports: PublicInfrastructureReport[] }) {
+  const mapContainer = useRef<HTMLDivElement | null>(null)
+  const mapInstance = useRef<L.Map | null>(null)
+  const markerLayer = useRef<L.FeatureGroup | null>(null)
+
+  useEffect(() => {
+    if (!mapContainer.current) return
+
+    const map = L.map(mapContainer.current, { scrollWheelZoom: false })
+      .setView([0.0236, 37.9062], 6)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(map)
+    mapInstance.current = map
+    markerLayer.current = L.featureGroup().addTo(map)
+
+    return () => {
+      map.remove()
+      mapInstance.current = null
+      markerLayer.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const map = mapInstance.current
+    const markers = markerLayer.current
+    if (!map || !markers) return
+
+    markers.clearLayers()
+    const locations: [number, number][] = []
+    reports.forEach((report) => {
+      if (report.latitude === null || report.longitude === null) return
+      const latitude = Number(report.latitude)
+      const longitude = Number(report.longitude)
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return
+
+      const location: [number, number] = [latitude, longitude]
+      locations.push(location)
+      L.circleMarker(location, {
+        color: '#0b5664',
+        fillColor: '#13a99a',
+        fillOpacity: 0.9,
+        radius: 8,
+      }).bindTooltip(report.reference).addTo(markers)
+    })
+
+    if (locations.length === 1) {
+      map.setView(locations[0], 13)
+    } else if (locations.length > 1) {
+      map.fitBounds(L.latLngBounds(locations), { padding: [28, 28], maxZoom: 13 })
+    } else {
+      map.setView([0.0236, 37.9062], 6)
+    }
+  }, [reports])
+
+  return (
+    <div
+      className="infrastructure-report-map"
+      ref={mapContainer}
+      role="region"
+      aria-label="Map of published infrastructure reports"
+    />
+  )
+}
+
+function InfrastructureReportDetailPage() {
+  const { reportId } = useParams()
+  const [detailState, setDetailState] = useState<{
+    reportId: string
+    report: PublicInfrastructureReport | null
+    error: string | null
+  } | null>(null)
+  const id = Number(reportId)
+  const validReportId = reportId !== undefined
+    && /^\d+$/.test(reportId)
+    && Number.isSafeInteger(id)
+    && id > 0
+
+  useEffect(() => {
+    if (!validReportId || reportId === undefined) return
+    let active = true
+    getPublicInfrastructureReport(id)
+      .then((loadedReport) => {
+        if (active) setDetailState({ reportId, report: loadedReport, error: null })
+      })
+      .catch((reason: unknown) => {
+        if (active) {
+          setDetailState({ reportId, report: null, error: formatApiError(reason) })
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [id, reportId, validReportId])
+
+  const currentDetail = detailState?.reportId === reportId ? detailState : null
+  const loading = validReportId && currentDetail === null
+  const error = validReportId ? currentDetail?.error ?? null : 'Report not found.'
+  const report = currentDetail?.report ?? null
+
+  return (
+    <Layout>
+      <section className="infrastructure-detail-section">
+        <div className="container">
+          <Link className="text-link" to="/infrastructure">← Back to Infrastructure Watch</Link>
+          {loading && <p className="report-loading" role="status">Loading report…</p>}
+          {error && (
+            <div className="report-empty-state" role="alert">
+              <h1>Report unavailable</h1>
+              <p>{error}</p>
+            </div>
+          )}
+          {report && !loading && (
+            <article className="infrastructure-detail-card">
+              <p className="eyebrow">APPROVED INFRASTRUCTURE REPORT</p>
+              <div className="public-report-card-meta">
+                <span>{report.category_name}</span>
+                <span className={`report-status-badge report-status-${report.status}`}>
+                  {getInfrastructureReportStatusLabel(report.status)}
+                </span>
+              </div>
+              <h1>{report.title}</h1>
+              <p className="infrastructure-detail-description">{report.description}</p>
+              <dl className="infrastructure-detail-meta">
+                <div><dt>Reference</dt><dd>{report.reference}</dd></div>
+                <div><dt>Location</dt><dd>{getInfrastructureReportLocation(report)}</dd></div>
+                <div><dt>Submitted</dt><dd>{formatReportDate(report.submitted_at)}</dd></div>
+              </dl>
+              <InfrastructureReportMap reports={[report]} />
+            </article>
+          )}
         </div>
       </section>
     </Layout>
@@ -1093,6 +1449,10 @@ function AppRoutes() {
       <Route path="/" element={<HomePage />} />
       <Route path="/infrastructure" element={<InfrastructurePage />} />
       <Route path="/infrastructure/report" element={<ProtectedReportRoute />} />
+      <Route
+        path="/infrastructure/reports/:reportId"
+        element={<InfrastructureReportDetailPage />}
+      />
       <Route
         path="/aid"
         element={<ModulePage title="Community Aid" description="Explore assistance campaigns submitted by verified organisations in the JengaJamii community." />}

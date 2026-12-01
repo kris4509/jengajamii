@@ -21,7 +21,7 @@ JengaJamii is an independent community platform for infrastructure reporting and
 
 ## 4. Current implementation status
 
-Phase 3 citizen account workflows are complete for registration, session authentication, password recovery and profile editing. Phase 4 Infrastructure Watch models, authenticated report submission and controlled status transitions are implemented. Some Phase 2 public data pages remain incomplete.
+Phase 3 citizen account workflows are complete for registration, session authentication, password recovery and profile editing. Phase 4 Infrastructure Watch models, authenticated report submission, controlled status transitions and public approved-report browsing are implemented. Some Phase 2 public data pages remain incomplete.
 
 ## 5. Completed features
 
@@ -29,10 +29,11 @@ Responsive branded homepage and module navigation. Citizen registration, email l
 Infrastructure categories, county/sub-county/ward locations, reports, generated references and status-history storage are modeled and migrated.
 Authenticated report creation validates input, records the initial status event and accepts up to five JPEG/PNG/WebP images at 5 MiB each.
 Only field verifiers and administrators can transition report status; each allowed change atomically updates the report and records its actor and optional note.
+Public report search, filtering, details and map markers only include explicitly published reports; public responses do not include reporter details or image URLs.
 
 ## 6. Incomplete features
 
-Public report listings, maps, moderation and verification, organisation onboarding, campaigns and contributions remain incomplete.
+Citizen-owned report dashboards, moderation and verification, organisation onboarding, campaigns and contributions remain incomplete.
 
 ## 7. Current task
 
@@ -82,4 +83,4 @@ Use the `.env.example` files. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for pa
 
 ## 15. Exact next task
 
-Implement and test the public report listing and citizen dashboard workflows.
+Implement and test a citizen-owned report dashboard with private report details and status history.
