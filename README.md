@@ -67,6 +67,14 @@ Django's console email backend. Configure `FRONTEND_URL` and a production email 
 deployment. Profile editing is limited to the user's name and phone number; email and role are
 not editable through that endpoint.
 
+## Infrastructure Watch data
+
+The backend now defines infrastructure categories, Kenya's county/sub-county/ward hierarchy,
+reports with generated references and private-by-default publication, and report status-history
+records. The migration creates the schema only; category and administrative-location reference
+data must be loaded from a maintained source and can be managed through Django admin. Report
+submission and listing APIs are not implemented yet.
+
 The scaffold is still in development configuration. Set a production secret key, HTTPS
 redirect/HSTS policy and a real email backend before deployment; `manage.py check --deploy`
 currently reports these incomplete production settings.

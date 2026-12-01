@@ -49,9 +49,9 @@
 
 ## Phase 4 - Infrastructure Watch
 
-- [ ] Create infrastructure models, locations and categories.
+- [x] Create infrastructure category, report, status-history and Kenyan location models with generated report references.
 - [ ] Implement authenticated report submission, validation and image uploads.
-- [ ] Generate report references and persist report status history.
+- [ ] Record report status transitions with the acting user and history entry.
 - [ ] Build report listing, detail, search, filters and map.
 - [ ] Build citizen report dashboard.
 - [ ] Implement admin moderation, verification and referral.

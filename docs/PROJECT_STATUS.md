@@ -7,8 +7,8 @@ JengaJamii is an independent community platform for reporting infrastructure con
 ## Current development status
 
 - **Current phase:** Phase 4 - Infrastructure Watch
-- **Last completed task:** Citizen account registration, login, recovery and profile management
-- **Current task:** Build Infrastructure Watch data models and reporting API
+- **Last completed task:** Infrastructure Watch data models for categories, locations and reports
+- **Current task:** Implement authenticated report submission and validation
 - **Overall completion estimate:** 20%
 
 ## Completed functionality
@@ -22,16 +22,17 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Profile editing for first name, last name and phone number; email and role remain immutable through the user endpoint.
 - Generic password-reset requests, emailed frontend link and single-use password reset tokens.
 - Django admin role assignment and a protected citizen account page.
-- Sixteen backend account tests, frontend build/lint verification and clean Python diagnostics.
+- Infrastructure category, county/sub-county/ward, report and status-history models with an initial migration.
+- Twenty-one backend account/model tests, frontend build/lint verification and clean Python diagnostics.
 
 ## In-progress functionality
 
-- Infrastructure Watch phase has started; report and location models/APIs remain to be implemented.
+- Infrastructure Watch models are ready; authenticated report submission, validation and image uploads are next.
 - Some public content pages and data-driven APIs remain in progress.
 
 ## Outstanding functionality
 
-- Infrastructure reports, image upload, status history, maps, moderation and verification.
+- Infrastructure report APIs, image upload handling, status-transition workflow, maps, moderation and verification.
 - Organisation onboarding and verification; field-verifier assignment workflow.
 - Public report/campaign listings, Explore Communities, Impact and Help pages.
 - Campaigns, contributions, transparency, AI, notifications and deployment.
@@ -47,4 +48,4 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Next recommended action
 
-Create and test Infrastructure Watch models for report categories, Kenyan administrative locations and infrastructure reports.
+Implement authenticated Infrastructure Watch report submission and validation, including image uploads and status-history recording.

@@ -21,6 +21,9 @@ and carries citizen, organisation, field-verifier or administrator role labels.
 ### Infrastructure Watch
 
 Locations, categories, reports, images, status history, assignments and verification.
+The initial Django models cover categories, reports, status history and county/sub-county/ward
+locations. The migration creates schema only; location and category records must be loaded from
+a maintained reference-data source and are manageable through Django admin.
 
 ### Community Aid
 
@@ -57,7 +60,9 @@ superusers are created with `createsuperuser`.
 
 ## Database relationships
 
-The implementation will use foreign keys and explicit status history rather than storing workflow state in free-text fields. County, sub-county and ward records provide shared location data. Organisation verification and campaign approval remain separate workflow models.
+Infrastructure locations form a county → sub-county → ward hierarchy. Sub-county names are unique within a county and ward names within a sub-county. Reports may reference a ward or provide coordinates, have a generated reference and begin in the submitted, non-public state. Report status history stores the previous and new status, actor, note and timestamp rather than relying on free-text workflow state.
+
+Organisation verification and campaign approval remain separate workflow models.
 
 ## API design
 

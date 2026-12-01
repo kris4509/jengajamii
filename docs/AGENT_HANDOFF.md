@@ -16,23 +16,25 @@ JengaJamii is an independent community platform for infrastructure reporting and
 - `frontend/` - React application and shared auth client/context
 - `backend/config/` - Django settings and URL routing
 - `backend/accounts/` - Custom user model, auth serializers/views and tests
+- `backend/infrastructure/` - Infrastructure categories, locations, reports and status history
 - `docs/` - Architecture, decisions, status, plan and handoff
 
 ## 4. Current implementation status
 
-Phase 3 citizen account workflows are complete for registration, session authentication, password recovery and profile editing. Phase 4 Infrastructure Watch is now the next development phase. Some Phase 2 public data pages remain incomplete.
+Phase 3 citizen account workflows are complete for registration, session authentication, password recovery and profile editing. Phase 4 Infrastructure Watch data models and their initial migration are complete. Some Phase 2 public data pages remain incomplete.
 
 ## 5. Completed features
 
 Responsive branded homepage and module navigation. Citizen registration, email login, server-side sessions, logout, CSRF protection, authenticated current-user account page, profile editing and single-use password reset links are implemented and covered by tests.
+Infrastructure categories, county/sub-county/ward locations, reports, generated references and status-history storage are modeled and migrated.
 
 ## 6. Incomplete features
 
-Infrastructure report/location models and reporting workflow, public listing pages, organisation verification/onboarding, campaigns and contributions remain incomplete.
+Infrastructure report submission APIs, image uploads, status-transition workflow, public listings, organisation verification/onboarding, campaigns and contributions remain incomplete.
 
 ## 7. Current task
 
-Create Infrastructure Watch models for categories, Kenyan administrative locations and infrastructure reports.
+Implement authenticated report submission and validation, image upload handling, and status-history recording. Load categories and administrative locations only from a maintained reference-data source.
 
 ## 8. Known bugs
 
@@ -74,8 +76,8 @@ Use the `.env.example` files. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for pa
 ## 14. Tests
 
 - Frontend: `npm run build`, `npm run lint`
-- Backend: `python manage.py check`, `python manage.py test accounts`
+- Backend: `python manage.py check`, `python manage.py test`
 
 ## 15. Exact next task
 
-Create and test Infrastructure Watch models for report categories, Kenyan administrative locations and infrastructure reports.
+Implement and test the authenticated Infrastructure Watch reporting workflow on top of the new models.
