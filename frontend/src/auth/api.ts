@@ -139,6 +139,55 @@ export interface PublicOrganisation {
   county_name: string | null
 }
 
+export type CampaignStatus = 'draft' | 'pending' | 'approved' | 'rejected'
+
+export interface CampaignCategory {
+  id: number
+  name: string
+  description: string
+}
+
+export interface CampaignInput {
+  title: string
+  summary: string
+  description: string
+  category: number
+  county: number | null
+  target_amount: string | null
+  non_cash_needs: string
+}
+
+export interface Campaign extends CampaignInput {
+  id: number
+  category_name: string
+  county_name: string | null
+  status: CampaignStatus
+  review_note: string
+  created_at: string
+  updated_at: string
+  submitted_at: string | null
+  reviewed_at: string | null
+}
+
+export interface CampaignReviewItem extends Campaign {
+  organisation_email: string
+}
+
+export interface PublicCampaign {
+  id: number
+  title: string
+  summary: string
+  description: string
+  category_name: string
+  county_name: string | null
+  organisation_name: string
+  organisation_website: string
+  target_amount: string | null
+  non_cash_needs: string
+  created_at: string
+  updated_at: string
+}
+
 interface ApiErrorBody {
   detail?: string
   [key: string]: unknown
@@ -153,6 +202,7 @@ const apiBaseUrl = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '')
 const apiUrl = `${apiBaseUrl}/v1`
 const authUrl = `${apiUrl}/auth`
 const organisationsUrl = `${apiUrl}/organisations`
+const campaignsUrl = `${apiUrl}/campaigns`
 let csrfToken: string | null = null
 
 export class ApiError extends Error {
@@ -418,6 +468,61 @@ export function reviewOrganisationApplication(
 
 export function getVerifiedOrganisations(): Promise<PublicOrganisation[]> {
   return request<PublicOrganisation[]>(organisationsUrl, '')
+}
+
+export function getCampaignCategories(): Promise<CampaignCategory[]> {
+  return request<CampaignCategory[]>(campaignsUrl, 'categories/')
+}
+
+export function getMyCampaigns(): Promise<Campaign[]> {
+  return request<Campaign[]>(campaignsUrl, 'mine/')
+}
+
+export function createCampaign(input: CampaignInput): Promise<Campaign> {
+  return request<Campaign>(campaignsUrl, 'mine/', {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function updateCampaign(campaignId: number, input: CampaignInput): Promise<Campaign> {
+  return request<Campaign>(campaignsUrl, `mine/${campaignId}/`, {
+    method: 'PATCH',
+    body: input,
+  })
+}
+
+export function submitCampaign(campaignId: number): Promise<Campaign> {
+  return request<Campaign>(campaignsUrl, `mine/${campaignId}/submit/`, {
+    method: 'POST',
+  })
+}
+
+export function getCampaignReviewQueue(): Promise<CampaignReviewItem[]> {
+  return request<CampaignReviewItem[]>(campaignsUrl, 'review/')
+}
+
+export function reviewCampaign(
+  campaignId: number,
+  decision: 'approved' | 'rejected',
+  reviewNote: string,
+): Promise<CampaignReviewItem> {
+  return request<CampaignReviewItem>(
+    campaignsUrl,
+    `review/${campaignId}/`,
+    {
+      method: 'PATCH',
+      body: { status: decision, review_note: reviewNote },
+    },
+  )
+}
+
+export function getPublicCampaigns(): Promise<PublicCampaign[]> {
+  return request<PublicCampaign[]>(campaignsUrl, '')
+}
+
+export function getPublicCampaign(campaignId: number): Promise<PublicCampaign> {
+  return request<PublicCampaign>(campaignsUrl, `${campaignId}/`)
 }
 
 export function formatApiError(error: unknown): string {

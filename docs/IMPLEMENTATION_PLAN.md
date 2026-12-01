@@ -31,7 +31,8 @@
 - [x] Build the homepage with the approved brand identity.
 - [x] Add Infrastructure Watch and Community Aid landing entry pages.
 - [x] Add About page entry point and responsive footer.
-- [ ] Build public report/campaign listings, Explore Communities, Impact and Help pages.
+- [x] Build public report and campaign listings/details.
+- [ ] Build Explore Communities, Impact and Help pages.
 - [ ] Add data-backed loading, empty and error states for public resources.
 
 ## Phase 3 - Authentication and User Management
@@ -63,11 +64,11 @@
 - [x] Implement citizen application and administrator-only verification review.
 - [x] Publish verified organisation profiles without private contact or review fields.
 - [x] Add application/status and administrator review panels to the account dashboard.
-- [ ] Build the organisation campaign-management dashboard.
-- [ ] Implement campaign creation, editing and approval.
-- [ ] Build public campaign listing and details.
+- [x] Build the organisation campaign-management dashboard.
+- [x] Implement campaign creation, editing and administrator approval.
+- [x] Build public campaign listing and details.
 - [x] Test organisation application ownership, role restrictions, review permissions and public-profile privacy.
-- [ ] Test campaign access controls.
+- [x] Test campaign access controls and public-response privacy.
 
 ## Phase 6 - Contributions and Transparency
 

@@ -6,15 +6,21 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { AuthProvider } from './auth/AuthContext'
 import {
+  createCampaign,
   createOrganisationApplication,
   confirmPasswordReset,
   formatApiError,
+  getCampaignCategories,
+  getCampaignReviewQueue,
   getCitizenInfrastructureReports,
   getCounties,
   getInfrastructureCategories,
   getInfrastructureModerationReports,
+  getMyCampaigns,
   getOrganisationApplication,
   getOrganisationReviewQueue,
+  getPublicCampaign,
+  getPublicCampaigns,
   getPublicInfrastructureReport,
   getPublicInfrastructureReports,
   getVerifiedOrganisations,
@@ -22,13 +28,20 @@ import {
   getWards,
   publishInfrastructureReport,
   registerCitizen,
+  reviewCampaign,
   reviewOrganisationApplication,
   requestPasswordReset,
+  submitCampaign,
   submitInfrastructureReport,
   transitionInfrastructureReportStatus,
+  updateCampaign,
   updateOrganisationApplication,
 } from './auth/api'
 import type {
+  Campaign,
+  CampaignCategory,
+  CampaignInput,
+  CampaignReviewItem,
   CitizenInfrastructureReport,
   CountyOption,
   CreatedInfrastructureReport,
@@ -39,6 +52,7 @@ import type {
   OrganisationApplication,
   OrganisationApplicationInput,
   OrganisationReviewApplication,
+  PublicCampaign,
   PublicOrganisation,
   PublicInfrastructureReport,
   SubCountyOption,
@@ -1409,7 +1423,7 @@ function AccountDashboard() {
         <div className="container account-panel">
           <p className="eyebrow">YOUR JENGAJAMII ACCOUNT</p>
           <h1>Welcome, {user.first_name}</h1>
-          <p className="account-lead">Manage your profile and follow the progress of your infrastructure reports.</p>
+          <p className="account-lead">Manage your profile, organisation campaigns and infrastructure reports.</p>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="profile-editor">
             <h2>Edit profile</h2>
@@ -1459,6 +1473,8 @@ function AccountDashboard() {
             <OrganisationApplicationPanel />
           )}
           {user.role === 'administrator' && <OrganisationReviewPanel />}
+          {user.role === 'organisation' && <CampaignManagementPanel />}
+          {user.role === 'administrator' && <CampaignReviewPanel />}
           <section className="citizen-reports" aria-labelledby="citizen-reports-title">
             <div className="citizen-reports-heading">
               <h2 id="citizen-reports-title">My infrastructure reports</h2>
@@ -1878,16 +1894,83 @@ function OrganisationReviewPanel() {
   )
 }
 
-function CommunityAidPage() {
-  const [organisations, setOrganisations] = useState<PublicOrganisation[]>([])
+interface CampaignEditorValues {
+  title: string
+  summary: string
+  description: string
+  category: string
+  county: string
+  target_amount: string
+  non_cash_needs: string
+}
+
+function emptyCampaignEditorValues(): CampaignEditorValues {
+  return {
+    title: '',
+    summary: '',
+    description: '',
+    category: '',
+    county: '',
+    target_amount: '',
+    non_cash_needs: '',
+  }
+}
+
+function toCampaignInput(values: CampaignEditorValues): CampaignInput {
+  return {
+    title: values.title.trim(),
+    summary: values.summary.trim(),
+    description: values.description.trim(),
+    category: Number(values.category),
+    county: values.county ? Number(values.county) : null,
+    target_amount: values.target_amount.trim() || null,
+    non_cash_needs: values.non_cash_needs.trim(),
+  }
+}
+
+function getCampaignStatusLabel(statusValue: Campaign['status']) {
+  switch (statusValue) {
+    case 'draft':
+      return 'Draft'
+    case 'pending':
+      return 'Pending review'
+    case 'approved':
+      return 'Approved'
+    case 'rejected':
+      return 'Changes requested'
+  }
+}
+
+function formatCampaignAmount(amount: string | null) {
+  if (!amount) return null
+  return new Intl.NumberFormat('en-KE', {
+    style: 'currency',
+    currency: 'KES',
+    maximumFractionDigits: 2,
+  }).format(Number(amount))
+}
+
+function CampaignManagementPanel() {
+  const [campaigns, setCampaigns] = useState<Campaign[]>([])
+  const [categories, setCategories] = useState<CampaignCategory[]>([])
+  const [counties, setCounties] = useState<CountyOption[]>([])
+  const [form, setForm] = useState<CampaignEditorValues>(emptyCampaignEditorValues)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editorOpen, setEditorOpen] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [updatingId, setUpdatingId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
-    getVerifiedOrganisations()
-      .then((loadedOrganisations) => {
-        if (active) setOrganisations(loadedOrganisations)
+    Promise.all([getMyCampaigns(), getCampaignCategories(), getCounties()])
+      .then(([loadedCampaigns, availableCategories, availableCounties]) => {
+        if (!active) return
+        setCampaigns(loadedCampaigns)
+        setCategories(availableCategories)
+        setCounties(availableCounties)
       })
       .catch((reason: unknown) => {
         if (active) setError(formatApiError(reason))
@@ -1901,33 +1984,500 @@ function CommunityAidPage() {
     }
   }, [])
 
+  function updateField<K extends keyof CampaignEditorValues>(
+    field: K,
+    value: CampaignEditorValues[K],
+  ) {
+    setForm((current) => ({ ...current, [field]: value }))
+  }
+
+  function openNewCampaign() {
+    setEditingId(null)
+    setForm(emptyCampaignEditorValues())
+    setEditorOpen(true)
+    setError(null)
+    setNotice(null)
+  }
+
+  function openCampaignEditor(campaign: Campaign) {
+    setEditingId(campaign.id)
+    setForm({
+      title: campaign.title,
+      summary: campaign.summary,
+      description: campaign.description,
+      category: campaign.category.toString(),
+      county: campaign.county?.toString() ?? '',
+      target_amount: campaign.target_amount ?? '',
+      non_cash_needs: campaign.non_cash_needs,
+    })
+    setEditorOpen(true)
+    setError(null)
+    setNotice(null)
+  }
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    setNotice(null)
+    if (!form.target_amount.trim() && !form.non_cash_needs.trim()) {
+      setError('Add an informational monetary target or describe the non-cash needs.')
+      return
+    }
+
+    setSaving(true)
+    try {
+      const input = toCampaignInput(form)
+      const savedCampaign = editingId === null
+        ? await createCampaign(input)
+        : await updateCampaign(editingId, input)
+      setCampaigns((current) => editingId === null
+        ? [savedCampaign, ...current]
+        : current.map((campaign) => campaign.id === savedCampaign.id ? savedCampaign : campaign))
+      setNotice(
+        savedCampaign.status === 'draft'
+          ? 'Campaign saved as a draft. Submit it when it is ready for review.'
+          : 'Campaign updated.',
+      )
+      setEditorOpen(false)
+      setEditingId(null)
+      setForm(emptyCampaignEditorValues())
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleSubmitForReview(campaignId: number) {
+    setError(null)
+    setNotice(null)
+    setUpdatingId(campaignId)
+    try {
+      const submittedCampaign = await submitCampaign(campaignId)
+      setCampaigns((current) => current.map((campaign) => (
+        campaign.id === submittedCampaign.id ? submittedCampaign : campaign
+      )))
+      setNotice('Campaign submitted for administrator review.')
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  return (
+    <section className="campaign-panel" aria-labelledby="campaign-management-title">
+      <div className="campaign-panel-heading">
+        <div>
+          <h2 id="campaign-management-title">Manage community campaigns</h2>
+          <p>
+            Create a draft, then submit it for administrator approval. Edits to approved
+            campaigns hide them until the updated version is approved.
+          </p>
+        </div>
+        <button
+          className="button button-outline"
+          type="button"
+          disabled={loading || categories.length === 0}
+          onClick={openNewCampaign}
+        >
+          Create campaign
+        </button>
+      </div>
+      {loading && <p className="report-loading" role="status">Loading your campaigns…</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {notice && <p className="profile-saved" role="status">{notice}</p>}
+      {!loading && categories.length === 0 && !error && (
+        <p className="campaign-policy-note">
+          Campaign categories are not configured yet. Ask an administrator to add categories before creating a campaign.
+        </p>
+      )}
+      {editorOpen && (
+        <form className="campaign-form" onSubmit={handleSave}>
+          <h3>{editingId === null ? 'New campaign' : 'Edit campaign'}</h3>
+          {editingId !== null && campaigns.find((campaign) => campaign.id === editingId)?.status === 'approved' && (
+            <p className="campaign-policy-note">
+              Saving these edits will unpublish the current campaign until an administrator approves it again.
+            </p>
+          )}
+          <label>
+            Campaign title
+            <input
+              maxLength={180}
+              required
+              value={form.title}
+              onChange={(event) => updateField('title', event.target.value)}
+            />
+          </label>
+          <label>
+            Short summary
+            <input
+              maxLength={280}
+              required
+              value={form.summary}
+              onChange={(event) => updateField('summary', event.target.value)}
+            />
+          </label>
+          <div className="form-row">
+            <label>
+              Category
+              <select
+                required
+                value={form.category}
+                onChange={(event) => updateField('category', event.target.value)}
+              >
+                <option value="">Select a category</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>{category.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              County <span className="optional-label">(optional)</span>
+              <select
+                value={form.county}
+                onChange={(event) => updateField('county', event.target.value)}
+              >
+                <option value="">Select a county</option>
+                {counties.map((county) => (
+                  <option key={county.id} value={county.id}>{county.name}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label>
+            Campaign description
+            <textarea
+              required
+              rows={5}
+              value={form.description}
+              onChange={(event) => updateField('description', event.target.value)}
+            />
+          </label>
+          <label>
+            Indicative monetary target in KES <span className="optional-label">(optional; no payments are processed here)</span>
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={form.target_amount}
+              onChange={(event) => updateField('target_amount', event.target.value)}
+            />
+          </label>
+          <label>
+            Non-cash needs <span className="optional-label">(optional)</span>
+            <textarea
+              rows={3}
+              value={form.non_cash_needs}
+              onChange={(event) => updateField('non_cash_needs', event.target.value)}
+            />
+          </label>
+          <p className="campaign-policy-note">
+            Describe at least one type of support. JengaJamii does not collect or hold campaign funds.
+          </p>
+          <div className="moderation-action-buttons">
+            <button className="button button-orange" type="submit" disabled={saving}>
+              {saving ? 'Saving campaign…' : 'Save draft'}
+            </button>
+            <button
+              className="button button-outline"
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setEditorOpen(false)
+                setEditingId(null)
+                setError(null)
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      {!loading && !error && campaigns.length === 0 && (
+        <div className="report-empty-state" role="status">
+          <h3>No campaigns yet</h3>
+          <p>Your campaigns will appear here with their review status.</p>
+        </div>
+      )}
+      {campaigns.length > 0 && (
+        <ul className="campaign-management-list">
+          {campaigns.map((campaign) => (
+            <li key={campaign.id}>
+              <article className="campaign-management-card">
+                <div className="campaign-card-heading">
+                  <div>
+                    <p className="eyebrow">{campaign.category_name}{campaign.county_name ? ` · ${campaign.county_name}` : ''}</p>
+                    <h3>{campaign.title}</h3>
+                  </div>
+                  <span className={`campaign-status-badge campaign-status-${campaign.status}`}>
+                    {getCampaignStatusLabel(campaign.status)}
+                  </span>
+                </div>
+                <p>{campaign.summary}</p>
+                {campaign.review_note && (
+                  <p className="organisation-review-note">
+                    <strong>Administrator feedback:</strong> {campaign.review_note}
+                  </p>
+                )}
+                <div className="moderation-action-buttons">
+                  {campaign.status !== 'pending' && (
+                    <button
+                      className="button button-outline"
+                      type="button"
+                      onClick={() => openCampaignEditor(campaign)}
+                    >
+                      Edit
+                    </button>
+                  )}
+                  {campaign.status === 'draft' && (
+                    <button
+                      className="button button-orange"
+                      type="button"
+                      disabled={updatingId !== null}
+                      onClick={() => void handleSubmitForReview(campaign.id)}
+                    >
+                      {updatingId === campaign.id ? 'Submitting…' : 'Submit for review'}
+                    </button>
+                  )}
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function CampaignReviewPanel() {
+  const [campaigns, setCampaigns] = useState<CampaignReviewItem[]>([])
+  const [reviewNotes, setReviewNotes] = useState<Record<number, string>>({})
+  const [loading, setLoading] = useState(true)
+  const [updatingId, setUpdatingId] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getCampaignReviewQueue()
+      .then((loadedCampaigns) => {
+        if (active) setCampaigns(loadedCampaigns)
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function decide(campaignId: number, decision: 'approved' | 'rejected') {
+    const reviewNote = reviewNotes[campaignId]?.trim() ?? ''
+    if (decision === 'rejected' && !reviewNote) {
+      setError('Add a reason before requesting changes to a campaign.')
+      return
+    }
+    setError(null)
+    setUpdatingId(campaignId)
+    try {
+      await reviewCampaign(campaignId, decision, reviewNote)
+      setCampaigns((current) => current.filter((campaign) => campaign.id !== campaignId))
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  return (
+    <section className="campaign-review-panel" aria-labelledby="campaign-review-title">
+      <div className="campaign-panel-heading">
+        <div>
+          <h2 id="campaign-review-title">Campaign approvals</h2>
+          <p>Review submitted campaigns. Only approved campaigns are publicly visible.</p>
+        </div>
+        {!loading && !error && <span>{campaigns.length} pending</span>}
+      </div>
+      {loading && <p className="report-loading" role="status">Loading campaigns for review…</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {!loading && !error && campaigns.length === 0 && (
+        <div className="report-empty-state" role="status">
+          <h3>No campaigns to review</h3>
+          <p>Campaigns submitted by verified organisations will appear here.</p>
+        </div>
+      )}
+      {campaigns.length > 0 && (
+        <ul className="campaign-management-list">
+          {campaigns.map((campaign) => (
+            <li key={campaign.id}>
+              <article className="campaign-management-card">
+                <div className="campaign-card-heading">
+                  <div>
+                    <p className="eyebrow">{campaign.organisation_email} · {campaign.category_name}</p>
+                    <h3>{campaign.title}</h3>
+                  </div>
+                  {campaign.county_name && <span>{campaign.county_name}</span>}
+                </div>
+                <p>{campaign.summary}</p>
+                <p className="citizen-report-description">{campaign.description}</p>
+                {campaign.target_amount && (
+                  <p><strong>Indicative target:</strong> {formatCampaignAmount(campaign.target_amount)}</p>
+                )}
+                {campaign.non_cash_needs && (
+                  <p><strong>Non-cash needs:</strong> {campaign.non_cash_needs}</p>
+                )}
+                <div className="campaign-review-actions">
+                  <label>
+                    Review note <span className="optional-label">(required to request changes)</span>
+                    <textarea
+                      rows={3}
+                      value={reviewNotes[campaign.id] ?? ''}
+                      onChange={(event) => setReviewNotes((current) => ({
+                        ...current,
+                        [campaign.id]: event.target.value,
+                      }))}
+                    />
+                  </label>
+                  <div className="moderation-action-buttons">
+                    <button
+                      className="button button-orange"
+                      type="button"
+                      disabled={updatingId !== null}
+                      onClick={() => void decide(campaign.id, 'approved')}
+                    >
+                      {updatingId === campaign.id ? 'Saving…' : 'Approve campaign'}
+                    </button>
+                    <button
+                      className="button button-outline"
+                      type="button"
+                      disabled={updatingId !== null}
+                      onClick={() => void decide(campaign.id, 'rejected')}
+                    >
+                      {updatingId === campaign.id ? 'Saving…' : 'Request changes'}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function CommunityAidPage() {
+  const [organisations, setOrganisations] = useState<PublicOrganisation[]>([])
+  const [campaigns, setCampaigns] = useState<PublicCampaign[]>([])
+  const [loadingOrganisations, setLoadingOrganisations] = useState(true)
+  const [loadingCampaigns, setLoadingCampaigns] = useState(true)
+  const [organisationError, setOrganisationError] = useState<string | null>(null)
+  const [campaignError, setCampaignError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getVerifiedOrganisations()
+      .then((loadedOrganisations) => {
+        if (active) setOrganisations(loadedOrganisations)
+      })
+      .catch((reason: unknown) => {
+        if (active) setOrganisationError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoadingOrganisations(false)
+      })
+    getPublicCampaigns()
+      .then((loadedCampaigns) => {
+        if (active) setCampaigns(loadedCampaigns)
+      })
+      .catch((reason: unknown) => {
+        if (active) setCampaignError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoadingCampaigns(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
   return (
     <Layout>
       <section className="module-hero">
         <div className="container narrow">
           <p className="eyebrow">JENGAJAMII COMMUNITY AID</p>
-          <h1>Verified organisations</h1>
+          <h1>Community-led campaigns</h1>
           <p>
-            Meet community organisations whose profiles have been reviewed by JengaJamii
-            administrators. Campaigns and contributions will be added in a later phase.
+            Explore requests published by verified organisations after administrator review.
+            Monetary targets are informational; JengaJamii does not process or hold payments.
           </p>
+        </div>
+      </section>
+      <section className="campaign-public-section" aria-labelledby="community-campaigns-title">
+        <div className="container">
+          <div className="campaign-panel-heading">
+            <div>
+              <h2 id="community-campaigns-title">Approved campaigns</h2>
+              <p>Only the latest administrator-approved campaign version is public.</p>
+            </div>
+          </div>
+          {loadingCampaigns && <p className="report-loading" role="status">Loading approved campaigns…</p>}
+          {campaignError && <p className="form-error" role="alert">{campaignError}</p>}
+          {!loadingCampaigns && !campaignError && campaigns.length === 0 && (
+            <div className="report-empty-state" role="status">
+              <h3>No approved campaigns yet</h3>
+              <p>Campaigns from verified organisations will appear here after review.</p>
+            </div>
+          )}
+          {campaigns.length > 0 && (
+            <ul className="campaign-public-list">
+              {campaigns.map((campaign) => (
+                <li key={campaign.id}>
+                  <article className="campaign-public-card">
+                    <p className="eyebrow">
+                      {campaign.category_name}{campaign.county_name ? ` · ${campaign.county_name}` : ''}
+                    </p>
+                    <h3><Link to={`/aid/campaigns/${campaign.id}`}>{campaign.title}</Link></h3>
+                    <p>{campaign.summary}</p>
+                    <dl className="campaign-public-meta">
+                      <div><dt>Organisation</dt><dd>{campaign.organisation_name}</dd></div>
+                      {campaign.target_amount && (
+                        <div>
+                          <dt>Indicative target</dt>
+                          <dd>{formatCampaignAmount(campaign.target_amount)}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    {campaign.non_cash_needs && (
+                      <p className="campaign-public-needs"><strong>Other needs:</strong> {campaign.non_cash_needs}</p>
+                    )}
+                    <Link className="text-link" to={`/aid/campaigns/${campaign.id}`}>View campaign details</Link>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
       <section className="organisation-public-section" aria-labelledby="verified-organisations-title">
         <div className="container">
           <div className="organisation-panel-heading">
             <div>
-              <h2 id="verified-organisations-title">Community organisations</h2>
+              <h2 id="verified-organisations-title">Verified organisations</h2>
               <p>Only profiles approved by an administrator are shown here.</p>
             </div>
           </div>
-          {loading && <p className="report-loading" role="status">Loading verified organisations…</p>}
-          {error && <p className="form-error" role="alert">{error}</p>}
-          {!loading && !error && organisations.length === 0 && (
+          {loadingOrganisations && <p className="report-loading" role="status">Loading verified organisations…</p>}
+          {organisationError && <p className="form-error" role="alert">{organisationError}</p>}
+          {!loadingOrganisations && !organisationError && organisations.length === 0 && (
             <div className="report-empty-state" role="status">
               <h3>No verified organisations yet</h3>
               <p>Approved organisation profiles will appear here.</p>
-              <Link className="button button-orange" to="/login">Sign in to apply</Link>
             </div>
           )}
           {organisations.length > 0 && (
@@ -1950,6 +2500,88 @@ function CommunityAidPage() {
                 </li>
               ))}
             </ul>
+          )}
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
+function CommunityCampaignDetailPage() {
+  const { campaignId: campaignIdParam } = useParams()
+  const campaignId = Number(campaignIdParam)
+  const campaignIdIsValid = Number.isSafeInteger(campaignId) && campaignId > 0
+  const [result, setResult] = useState<{
+    campaignId: number
+    campaign?: PublicCampaign
+    error?: string
+  } | null>(null)
+  const loading = campaignIdIsValid && result?.campaignId !== campaignId
+  const campaign = result?.campaignId === campaignId ? result.campaign : null
+  const error = campaignIdIsValid
+    ? (result?.campaignId === campaignId ? result.error : null)
+    : 'This campaign could not be found.'
+
+  useEffect(() => {
+    if (!campaignIdIsValid) return
+    let active = true
+    getPublicCampaign(campaignId)
+      .then((loadedCampaign) => {
+        if (active) setResult({ campaignId, campaign: loadedCampaign })
+      })
+      .catch((reason: unknown) => {
+        if (active) setResult({ campaignId, error: formatApiError(reason) })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [campaignId, campaignIdIsValid])
+
+  return (
+    <Layout>
+      <section className="campaign-detail-section">
+        <div className="container campaign-detail-card">
+          <Link className="text-link" to="/aid">← Back to Community Aid</Link>
+          {loading && <p className="report-loading" role="status">Loading campaign…</p>}
+          {error && (
+            <div className="report-empty-state" role="alert">
+              <h1>Campaign unavailable</h1>
+              <p>{error}</p>
+            </div>
+          )}
+          {!loading && !error && campaign && (
+            <>
+              <p className="eyebrow">
+                {campaign.category_name}{campaign.county_name ? ` · ${campaign.county_name}` : ''}
+              </p>
+              <h1>{campaign.title}</h1>
+              <p className="campaign-detail-summary">{campaign.summary}</p>
+              <p className="campaign-detail-organisation">
+                Published by <strong>{campaign.organisation_name}</strong>
+                {campaign.organisation_website && (
+                  <> · <a href={campaign.organisation_website} target="_blank" rel="noreferrer">Organisation website</a></>
+                )}
+              </p>
+              {campaign.target_amount && (
+                <p className="campaign-target">
+                  Indicative target: <strong>{formatCampaignAmount(campaign.target_amount)}</strong>
+                </p>
+              )}
+              <section className="campaign-detail-description">
+                <h2>About this campaign</h2>
+                <p>{campaign.description}</p>
+              </section>
+              {campaign.non_cash_needs && (
+                <section className="campaign-detail-needs">
+                  <h2>Non-cash needs</h2>
+                  <p>{campaign.non_cash_needs}</p>
+                </section>
+              )}
+              <p className="campaign-policy-note">
+                JengaJamii does not collect or hold payments. Confirm campaign details and contribution arrangements directly with the organisation.
+              </p>
+            </>
           )}
         </div>
       </section>
@@ -2159,6 +2791,10 @@ function AppRoutes() {
       <Route
         path="/aid"
         element={<CommunityAidPage />}
+      />
+      <Route
+        path="/aid/campaigns/:campaignId"
+        element={<CommunityCampaignDetailPage />}
       />
       <Route
         path="/about"

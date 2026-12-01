@@ -7,8 +7,8 @@ JengaJamii is an independent community platform for reporting infrastructure con
 ## Current development status
 
 - **Current phase:** Phase 5 - Organisations and Community Aid
-- **Last completed task:** Organisation profiles and administrator verification
-- **Current task:** Campaign creation and approval
+- **Last completed task:** Campaign workflows and final regression verification
+- **Next task:** Continue planned public pages or begin Phase 6 contributions
 - **Overall completion estimate:** 20%
 
 ## Completed functionality
@@ -29,17 +29,16 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Authenticated report dashboard showing each user's private submissions and status history.
 - Verifier/administrator report status moderation and administrator-only publication after verification.
 - Citizen organisation applications, administrator-only approval/rejection, account promotion after approval, applicant resubmission after rejection, and a public list limited to verified profiles.
-- Forty-six backend tests, frontend build/lint verification and clean Python diagnostics.
-
-## In-progress functionality
-
-- Organisation and Infrastructure Watch workflows are implemented; Community Aid campaigns remain in progress.
+- Verified organisations can create, edit, submit and resubmit campaigns; administrators can approve or reject pending campaigns, and edits to approved campaigns hide them until reapproval.
+- Public campaign list and detail pages show only approved campaigns from verified organisations and omit applicant contact and review information.
+- Campaigns describe informational KES targets and/or non-cash needs; the platform does not process or hold funds.
+- Fifty-three backend tests, frontend build/lint verification and clean Python diagnostics.
 
 ## Outstanding functionality
 
-- Campaign creation and approval; field-verifier assignment workflow.
-- Public campaign listings, Explore Communities, Impact and Help pages.
-- Campaigns, contributions, transparency, AI, notifications and deployment.
+- Field-verifier assignment workflow.
+- Explore Communities, Impact and Help pages.
+- Contributions, transparency, AI, notifications and deployment.
 
 ## Known issues and limitations
 
@@ -53,4 +52,4 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Next recommended action
 
-Implement organisation campaign creation and approval.
+Continue with the planned Explore Communities, Impact and Help pages, or begin Phase 6 contribution workflows.

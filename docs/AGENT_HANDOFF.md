@@ -18,11 +18,12 @@ JengaJamii is an independent community platform for infrastructure reporting and
 - `backend/accounts/` - Custom user model, auth serializers/views and tests
 - `backend/infrastructure/` - Infrastructure categories, locations, reports and status history
 - `backend/organisations/` - Organisation applications, administrator review and verified public profiles
+- `backend/campaigns/` - Campaign categories, verified-organisation management and administrator review
 - `docs/` - Architecture, decisions, status, plan and handoff
 
 ## 4. Current implementation status
 
-Phase 3 citizen account workflows and Phase 4 Infrastructure Watch are complete. Phase 5 organisation applications, administrator verification and verified-only public profiles are implemented. Campaigns and some Phase 2 public data pages remain incomplete.
+Phase 3 citizen account workflows and Phase 4 Infrastructure Watch are complete. Phase 5 organisation verification and campaign creation/review/public pages are implemented. Explore Communities, Impact and Help pages and Phase 6 contributions remain incomplete.
 
 ## 5. Completed features
 
@@ -34,14 +35,15 @@ Public report search, filtering, details and map markers only include explicitly
 Authenticated citizens can view only their own reports, including private submissions and status history; the dashboard response omits reporter details and image URLs.
 Field verifiers and administrators can apply the defined status transitions. Only administrators can publish verified, referred or resolved reports.
 Citizens can submit one organisation application and edit pending applications. Rejected applications require administrator feedback and can be edited and resubmitted. Approval promotes the applicant to the organisation role. Only verified profiles appear on the Community Aid page; public serializers omit private contact, registration and review data.
+Verified organisations can create and edit campaign drafts, submit them for review, and edit rejected campaigns for resubmission. Administrators alone approve or reject pending campaigns; rejection requires a reason. Editing an approved campaign hides it until it is resubmitted and approved again. Public campaign list/detail pages include only approved campaigns from verified organisations and do not expose applicant contact or internal review data. Monetary targets are informational KES amounts, and campaigns may also list non-cash needs; the platform does not handle funds.
 
 ## 6. Incomplete features
 
-Campaign creation and approval, contributions, transparency and AI features remain incomplete.
+Contributions, transparency and AI features remain incomplete. Explore Communities, Impact and Help pages are also outstanding.
 
-## 7. Current task
+## 7. Next task
 
-Implement campaign creation and approval for verified organisations.
+Continue with the planned Explore Communities, Impact and Help pages, or begin Phase 6 contribution workflows.
 
 ## 8. Known bugs
 
@@ -87,4 +89,4 @@ Use the `.env.example` files. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for pa
 
 ## 15. Exact next task
 
-Implement and test campaign creation and approval for verified organisations.
+Choose the next planned slice: build the remaining Explore Communities, Impact and Help pages, or begin Phase 6 contributions.

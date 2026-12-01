@@ -83,3 +83,15 @@
 - **Decision:** A representative applies from an existing citizen account. Only administrators can approve or reject applications; approval changes the account to the organisation role. Rejections include an explanation, and applicants can edit and resubmit rejected applications.
 - **Reason:** Keep account creation open to citizens while preventing self-assigned organisation privileges and giving applicants actionable review feedback.
 - **Consequences:** A user can have one organisation application. Verified profiles cannot be changed by their owners and are the only profiles shown publicly. Public profiles omit registration numbers, contact email, phone number and review information.
+
+### Community campaign creation and approval
+
+- **Decision:** Only administrators may approve or reject campaigns. Campaigns edited after approval return to draft and are hidden publicly until they are resubmitted and approved again.
+- **Reason:** Keep public campaigns reviewed and ensure any changed claims are rechecked before they remain visible.
+- **Consequences:** Only verified organisation accounts can manage campaigns. Rejected campaigns require an administrator's reason and may be edited and resubmitted. Public campaign responses omit applicant contact details and internal review data.
+
+### Campaign needs and monetary targets
+
+- **Decision:** Campaigns may describe an informational monetary target in KES, non-cash needs, or both. JengaJamii does not collect, process or hold campaign funds.
+- **Reason:** Let organisations communicate the assistance needed without introducing financial custody into the MVP.
+- **Consequences:** A campaign must provide at least one type of need. Monetary targets are informational only; payment and pledge workflows are out of scope for this phase.

@@ -36,7 +36,14 @@ Publication is restricted to administrators and verified, referred, or resolved 
 
 ### Community Aid
 
-Organisations, verification, campaign categories, campaigns, images, updates and pledges.
+Organisation applications are reviewed by administrators; only verified profiles are public, and
+their public responses omit private contact and registration data. Verified organisation accounts
+can create and manage campaign drafts, then submit them for administrator review. Rejected
+campaigns require a review reason and can be edited and resubmitted. Editing an approved campaign
+returns it to draft and removes it from public results until it is approved again. Public campaign
+list/detail reads include only approved campaigns from verified organisations and omit applicant
+contact information and review data. Campaigns can describe an informational KES target and/or
+non-cash needs; JengaJamii does not process or hold campaign funds.
 
 ### Contributions
 
@@ -50,7 +57,7 @@ Notifications and audit logs.
 
 Backend permissions are authoritative. Frontend role checks only improve navigation and user experience.
 
-Object access must verify ownership or administrative/field-verifier assignment. Public APIs must expose approved reports and campaigns only.
+Object access must verify ownership or administrative/field-verifier assignment. Public APIs must expose explicitly published reports and approved campaigns only.
 
 Authentication uses Django server-side sessions and `SessionAuthentication`. Session cookies
 are HttpOnly; unsafe requests require a CSRF token supplied through the CSRF endpoint. Login
@@ -69,13 +76,15 @@ superusers are created with `createsuperuser`.
 
 ## Database relationships
 
-Infrastructure locations form a county → sub-county → ward hierarchy. Sub-county names are unique within a county and ward names within a sub-county. Reports may reference a ward or provide coordinates, have a generated reference and begin in the submitted, non-public state. Report status history stores the previous and new status, actor, note and timestamp rather than relying on free-text workflow state. Allowed transitions are submitted to under review or rejected; under review to verified, referred or rejected; verified to referred or resolved; and referred to resolved. Resolved and rejected are terminal. Public report reads filter to explicitly published records; the moderation workflow and citizen-owned history are not yet implemented.
+Infrastructure locations form a county → sub-county → ward hierarchy. Sub-county names are unique within a county and ward names within a sub-county. Reports may reference a ward or provide coordinates, have a generated reference and begin in the submitted, non-public state. Report status history stores the previous and new status, actor, note and timestamp rather than relying on free-text workflow state. Allowed transitions are submitted to under review or rejected; under review to verified, referred or rejected; verified to referred or resolved; and referred to resolved. Resolved and rejected are terminal. Public report reads filter to explicitly published records; separate moderation and citizen-owned history APIs enforce their respective permission filters.
 
-Organisation verification and campaign approval remain separate workflow models.
+Organisation verification and campaign review are separate workflows. Campaigns belong to a
+verified organisation profile and may optionally reference a county. Their status, submission
+time, review note, reviewer and review time are recorded on the campaign.
 
 ## API design
 
-REST resources will use `/api/v1/` conventions. Infrastructure reports support authenticated creation, public listing/detail reads at `/api/v1/infrastructure/reports/`, authenticated owner-only reads at `/api/v1/infrastructure/my-reports/`, and verifier/administrator moderation reads at `/api/v1/infrastructure/moderation/reports/`. Public list reads accept search, category, status and location filters. Status transitions are restricted to field verifiers and administrators; publishing is administrator-only and limited to verified, referred, or resolved reports. Other resource groups will cover auth, organisations, campaigns, contributions, locations, notifications and audit logs.
+REST resources use `/api/v1/` conventions. Infrastructure reports support authenticated creation, public listing/detail reads at `/api/v1/infrastructure/reports/`, authenticated owner-only reads at `/api/v1/infrastructure/my-reports/`, and verifier/administrator moderation reads at `/api/v1/infrastructure/moderation/reports/`. Public list reads accept search, category, status and location filters. Status transitions are restricted to field verifiers and administrators; publishing is administrator-only and limited to verified, referred, or resolved reports. Campaign resources include public approved-only list/detail reads at `/api/v1/campaigns/`, verified-organisation management at `/api/v1/campaigns/mine/`, and administrator review at `/api/v1/campaigns/review/`. Categories are publicly readable and administrator-managed through Django admin. Other resource groups will cover contributions, locations, notifications and audit logs.
 
 ## Planned file storage
 
