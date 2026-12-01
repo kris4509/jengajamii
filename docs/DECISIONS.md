@@ -1,0 +1,31 @@
+# Technical Decisions
+
+## 2026-12-01
+
+### React and Django
+
+- **Decision:** Use React/TypeScript/Vite for the frontend and Django REST Framework for the backend.
+- **Reason:** The proposed stack provides separate concerns, a mature ecosystem and straightforward deployment.
+- **Consequences:** Frontend and backend have separate environment, dependencies and build processes.
+
+### PostgreSQL in production
+
+- **Decision:** Use PostgreSQL in production and SQLite only for convenient local startup.
+- **Reason:** PostgreSQL supports reliable relational workflows and a later PostGIS migration.
+- **Consequences:** DATABASE_URL and POSTGRES_* values are required for production deployment.
+
+### Backend AI integration
+
+- **Decision:** Keep all LLM credentials and provider calls in Django.
+- **Reason:** Prevents secret exposure and allows permission-aware record access.
+- **Consequences:** The frontend receives only controlled assistant responses.
+
+### MVP scope
+
+- **Decision:** Exclude real financial custody and direct government integrations from the MVP.
+- **Reason:** The brief identifies these as advanced or risky features that should not delay core workflows.
+
+### Public privacy
+
+- **Decision:** Public reports and campaigns must use approved, anonymised content.
+- **Reason:** Protect children, patients and vulnerable beneficiaries.
