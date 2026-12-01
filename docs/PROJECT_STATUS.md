@@ -6,10 +6,10 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Current development status
 
-- **Current phase:** Phase 6 - Contributions and Transparency
-- **Last completed task:** Explore Communities, Impact and Help pages
-- **Next task:** Implement contribution records without custody of funds
-- **Overall completion estimate:** 20%
+- **Current phase:** Phase 7 - AI Assistant
+- **Last completed task:** Contributions and Transparency workflows
+- **Next task:** Implement backend-only LLM integration with environment secrets
+- **Overall completion estimate:** 25%
 
 ## Completed functionality
 
@@ -35,12 +35,15 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Explore Communities lists searchable, administrator-verified organisations.
 - Impact displays live counts and recent activity for published reports and approved campaigns, without presenting activity as completed outcomes or funds raised.
 - Help provides reporting and campaign guidance, FAQs and the emergency-service disclaimer.
-- Fifty-three backend tests, frontend build/lint verification and clean Python diagnostics.
+- Citizen contribution offers for monetary pledges, goods, services and volunteer time; private contribution history and pending-offer withdrawal.
+- Verified organisations can accept, decline and fulfil their campaign offers. Contact details remain private to the contributor and campaign-owning organisation for coordination.
+- Public campaign and Impact progress shows only organisation-reported fulfilled totals and counts; the platform never processes or holds funds.
+- Sixty backend tests, frontend build/lint verification and clean Python diagnostics.
 
 ## Outstanding functionality
 
 - Field-verifier assignment workflow.
-- Contributions, transparency, AI, notifications and deployment.
+- AI assistant, notifications, audit logs and deployment.
 
 ## Known issues and limitations
 
@@ -51,7 +54,8 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - `python manage.py check --deploy` is not production-ready yet: email, secret-key and HTTPS/HSTS settings need deployment configuration.
 - County, sub-county, ward and category rows are not seeded; administrators must load maintained reference data.
 - Uploaded report images retain embedded metadata and are not exposed through a public report API.
+- Contribution fulfilment and monetary progress are self-reported by organisations and are not independently audited.
 
 ## Next recommended action
 
-Implement the Phase 6 contribution records and fulfilment workflows without processing or holding funds.
+Begin Phase 7: implement the backend-only AI assistant integration, keeping provider credentials on the server.

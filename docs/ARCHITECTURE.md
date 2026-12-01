@@ -47,7 +47,15 @@ non-cash needs; JengaJamii does not process or hold campaign funds.
 
 ### Contributions
 
-Monetary, goods, services and volunteer records, with fulfilment status.
+Signed-in citizens can offer monetary pledges, goods, services or volunteer time to approved
+campaigns owned by verified organisations. Monetary offers record intent only; transfers are
+arranged directly between contributor and organisation. Offers begin pending, can be withdrawn by
+the contributor while pending, and are managed by the owning organisation through accepted,
+declined and fulfilled states. Contributor history is private; the organisation sees contributor
+contact details for coordination, while an accepted contributor can see the organisation contact
+email. Public campaign responses expose only aggregate fulfilled monetary amounts and fulfilled
+offer counts, without donor identities or offer descriptions. These totals are organisation-
+reported and are not independently verified by the platform.
 
 ### Platform
 
@@ -82,9 +90,22 @@ Organisation verification and campaign review are separate workflows. Campaigns 
 verified organisation profile and may optionally reference a county. Their status, submission
 time, review note, reviewer and review time are recorded on the campaign.
 
+Contributions belong to a campaign and begin with a citizen contributor. The campaign relation
+protects campaign history from deletion; contributor deletion preserves the contribution record
+with a null contributor. Acceptance and fulfilment timestamps accompany the corresponding
+organisation-managed status transitions.
+
 ## API design
 
-REST resources use `/api/v1/` conventions. Infrastructure reports support authenticated creation, public listing/detail reads at `/api/v1/infrastructure/reports/`, authenticated owner-only reads at `/api/v1/infrastructure/my-reports/`, and verifier/administrator moderation reads at `/api/v1/infrastructure/moderation/reports/`. Public list reads accept search, category, status and location filters. Status transitions are restricted to field verifiers and administrators; publishing is administrator-only and limited to verified, referred, or resolved reports. Campaign resources include public approved-only list/detail reads at `/api/v1/campaigns/`, verified-organisation management at `/api/v1/campaigns/mine/`, and administrator review at `/api/v1/campaigns/review/`. Categories are publicly readable and administrator-managed through Django admin. Other resource groups will cover contributions, locations, notifications and audit logs.
+REST resources use `/api/v1/` conventions. Infrastructure reports support authenticated creation, public listing/detail reads at `/api/v1/infrastructure/reports/`, authenticated owner-only reads at `/api/v1/infrastructure/my-reports/`, and verifier/administrator moderation reads at `/api/v1/infrastructure/moderation/reports/`. Public list reads accept search, category, status and location filters. Status transitions are restricted to field verifiers and administrators; publishing is administrator-only and limited to verified, referred, or resolved reports. Campaign resources include public approved-only list/detail reads at `/api/v1/campaigns/`, verified-organisation management at `/api/v1/campaigns/mine/`, and administrator review at `/api/v1/campaigns/review/`. Categories are publicly readable and administrator-managed through Django admin. Remaining resource groups will cover locations, notifications and audit logs.
+
+Contribution routes include citizen offer creation at
+`/api/v1/contributions/campaigns/<campaign_id>/`, private contributor history at
+`/api/v1/contributions/mine/`, pending-offer withdrawal at
+`/api/v1/contributions/mine/<contribution_id>/withdraw/`, and verified-organisation offer
+management at `/api/v1/contributions/organisation/` with status updates at
+`/api/v1/contributions/organisation/<contribution_id>/status/`. Campaign public list/detail
+responses include fulfilled monetary totals and fulfilled offer counts only.
 
 ## Planned file storage
 

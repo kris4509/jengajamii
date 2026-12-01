@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import L from 'leaflet'
+import type * as Leaflet from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { AuthProvider } from './auth/AuthContext'
 import {
+  createCampaignContribution,
   createCampaign,
   createOrganisationApplication,
   confirmPasswordReset,
@@ -17,6 +18,8 @@ import {
   getInfrastructureCategories,
   getInfrastructureModerationReports,
   getMyCampaigns,
+  getMyContributions,
+  getOrganisationContributions,
   getOrganisationApplication,
   getOrganisationReviewQueue,
   getPublicCampaign,
@@ -35,14 +38,20 @@ import {
   submitInfrastructureReport,
   transitionInfrastructureReportStatus,
   updateCampaign,
+  updateOrganisationContributionStatus,
   updateOrganisationApplication,
+  withdrawContribution,
 } from './auth/api'
 import type {
   Campaign,
   CampaignCategory,
   CampaignInput,
   CampaignReviewItem,
+  CitizenContribution,
   CitizenInfrastructureReport,
+  ContributionInput,
+  ContributionStatus,
+  ContributionType,
   CountyOption,
   CreatedInfrastructureReport,
   InfrastructureModerationReport,
@@ -51,6 +60,7 @@ import type {
   InfrastructureCategory,
   OrganisationApplication,
   OrganisationApplicationInput,
+  OrganisationContribution,
   OrganisationReviewApplication,
   PublicCampaign,
   PublicOrganisation,
@@ -64,6 +74,7 @@ import './App.css'
 const MAX_REPORT_IMAGES = 5
 const MAX_REPORT_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 const REPORT_IMAGE_FORMATS = ['image/jpeg', 'image/png', 'image/webp']
+type LeafletModule = typeof import('leaflet')
 
 function Brand() {
   return (
@@ -576,29 +587,40 @@ function formatReportTimestamp(value: string) {
 
 function InfrastructureReportMap({ reports }: { reports: PublicInfrastructureReport[] }) {
   const mapContainer = useRef<HTMLDivElement | null>(null)
-  const mapInstance = useRef<L.Map | null>(null)
-  const markerLayer = useRef<L.FeatureGroup | null>(null)
+  const mapInstance = useRef<Leaflet.Map | null>(null)
+  const markerLayer = useRef<Leaflet.FeatureGroup | null>(null)
+  const [leaflet, setLeaflet] = useState<LeafletModule | null>(null)
+  const [mapError, setMapError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!mapContainer.current) return
-
-    const map = L.map(mapContainer.current, { scrollWheelZoom: false })
-      .setView([0.0236, 37.9062], 6)
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map)
-    mapInstance.current = map
-    markerLayer.current = L.featureGroup().addTo(map)
+    let active = true
+    import('leaflet')
+      .then((leafletModule) => {
+        if (!active || !mapContainer.current) return
+        const map = leafletModule.map(mapContainer.current, { scrollWheelZoom: false })
+          .setView([0.0236, 37.9062], 6)
+        leafletModule.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 19,
+        }).addTo(map)
+        mapInstance.current = map
+        markerLayer.current = leafletModule.featureGroup().addTo(map)
+        setLeaflet(leafletModule)
+      })
+      .catch((reason: unknown) => {
+        if (active) setMapError(formatApiError(reason))
+      })
 
     return () => {
-      map.remove()
+      active = false
+      mapInstance.current?.remove()
       mapInstance.current = null
       markerLayer.current = null
     }
   }, [])
 
   useEffect(() => {
+    if (!leaflet) return
     const map = mapInstance.current
     const markers = markerLayer.current
     if (!map || !markers) return
@@ -613,7 +635,7 @@ function InfrastructureReportMap({ reports }: { reports: PublicInfrastructureRep
 
       const location: [number, number] = [latitude, longitude]
       locations.push(location)
-      L.circleMarker(location, {
+      leaflet.circleMarker(location, {
         color: '#0b5664',
         fillColor: '#13a99a',
         fillOpacity: 0.9,
@@ -624,19 +646,22 @@ function InfrastructureReportMap({ reports }: { reports: PublicInfrastructureRep
     if (locations.length === 1) {
       map.setView(locations[0], 13)
     } else if (locations.length > 1) {
-      map.fitBounds(L.latLngBounds(locations), { padding: [28, 28], maxZoom: 13 })
+      map.fitBounds(leaflet.latLngBounds(locations), { padding: [28, 28], maxZoom: 13 })
     } else {
       map.setView([0.0236, 37.9062], 6)
     }
-  }, [reports])
+  }, [leaflet, reports])
 
   return (
-    <div
-      className="infrastructure-report-map"
-      ref={mapContainer}
-      role="region"
-      aria-label="Map of published infrastructure reports"
-    />
+    <>
+      <div
+        className="infrastructure-report-map"
+        ref={mapContainer}
+        role="region"
+        aria-label="Map of published infrastructure reports"
+      />
+      {mapError && <p className="form-error" role="alert">{mapError}</p>}
+    </>
   )
 }
 
@@ -1534,7 +1559,7 @@ function AccountDashboard() {
         <div className="container account-panel">
           <p className="eyebrow">YOUR JENGAJAMII ACCOUNT</p>
           <h1>Welcome, {user.first_name}</h1>
-          <p className="account-lead">Manage your profile, organisation campaigns and infrastructure reports.</p>
+          <p className="account-lead">Manage your profile, contribution offers, organisation campaigns and infrastructure reports.</p>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="profile-editor">
             <h2>Edit profile</h2>
@@ -1586,6 +1611,8 @@ function AccountDashboard() {
           {user.role === 'administrator' && <OrganisationReviewPanel />}
           {user.role === 'organisation' && <CampaignManagementPanel />}
           {user.role === 'administrator' && <CampaignReviewPanel />}
+          {user.role === 'citizen' && <CitizenContributionPanel />}
+          {user.role === 'organisation' && <OrganisationContributionPanel />}
           <section className="citizen-reports" aria-labelledby="citizen-reports-title">
             <div className="citizen-reports-heading">
               <h2 id="citizen-reports-title">My infrastructure reports</h2>
@@ -2481,6 +2508,292 @@ function CampaignReviewPanel() {
   )
 }
 
+function getContributionTypeLabel(type: ContributionType) {
+  const labels: Record<ContributionType, string> = {
+    monetary: 'Monetary pledge',
+    goods: 'Goods',
+    services: 'Services',
+    volunteer: 'Volunteer time',
+  }
+  return labels[type]
+}
+
+function getContributionStatusLabel(status: ContributionStatus) {
+  const labels: Record<ContributionStatus, string> = {
+    pending: 'Awaiting organisation',
+    accepted: 'Accepted',
+    fulfilled: 'Fulfilled',
+    declined: 'Declined',
+    withdrawn: 'Withdrawn',
+  }
+  return labels[status]
+}
+
+function CitizenContributionPanel() {
+  const [contributions, setContributions] = useState<CitizenContribution[]>([])
+  const [loading, setLoading] = useState(true)
+  const [updatingId, setUpdatingId] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getMyContributions()
+      .then((loadedContributions) => {
+        if (active) setContributions(loadedContributions)
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function handleWithdraw(contributionId: number) {
+    setError(null)
+    setNotice(null)
+    setUpdatingId(contributionId)
+    try {
+      const updatedContribution = await withdrawContribution(contributionId)
+      setContributions((current) => current.map((contribution) => (
+        contribution.id === updatedContribution.id ? updatedContribution : contribution
+      )))
+      setNotice('Your contribution offer was withdrawn.')
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  return (
+    <section className="contribution-panel" aria-labelledby="citizen-contributions-title">
+      <div className="campaign-panel-heading">
+        <div>
+          <h2 id="citizen-contributions-title">My contribution offers</h2>
+          <p>Review your private history and withdraw offers that are still awaiting a response.</p>
+        </div>
+      </div>
+      {loading && <p className="report-loading" role="status">Loading your contributions…</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {notice && <p className="profile-saved" role="status">{notice}</p>}
+      {!loading && !error && contributions.length === 0 && (
+        <div className="report-empty-state" role="status">
+          <h3>No contribution offers yet</h3>
+          <p>Offer money, goods, services or volunteer time through an approved campaign.</p>
+          <Link className="button button-orange" to="/aid">Browse approved campaigns</Link>
+        </div>
+      )}
+      {contributions.length > 0 && (
+        <ul className="contribution-list">
+          {contributions.map((contribution) => (
+            <li key={contribution.id}>
+              <article className="contribution-card">
+                <div className="campaign-card-heading">
+                  <div>
+                    <p className="eyebrow">{getContributionTypeLabel(contribution.contribution_type)}</p>
+                    <h3>
+                      {contribution.campaign_is_public
+                        ? (
+                          <Link to={`/aid/campaigns/${contribution.campaign_id}`}>
+                            {contribution.campaign_title}
+                          </Link>
+                        )
+                        : contribution.campaign_title}
+                    </h3>
+                  </div>
+                  <span className={`contribution-status-badge contribution-status-${contribution.status}`}>
+                    {getContributionStatusLabel(contribution.status)}
+                  </span>
+                </div>
+                <p className="contribution-organisation">{contribution.organisation_name}</p>
+                {contribution.contribution_type === 'monetary' && contribution.amount && (
+                  <p><strong>Intended amount:</strong> {formatCampaignAmount(contribution.amount)}</p>
+                )}
+                {contribution.description && <p>{contribution.description}</p>}
+                <p className="optional-label">Offered {formatReportDate(contribution.created_at)}</p>
+                {contribution.status === 'pending' && (
+                  <button
+                    className="button button-outline"
+                    type="button"
+                    disabled={updatingId !== null}
+                    onClick={() => void handleWithdraw(contribution.id)}
+                  >
+                    {updatingId === contribution.id ? 'Withdrawing…' : 'Withdraw offer'}
+                  </button>
+                )}
+                {(contribution.status === 'accepted' || contribution.status === 'fulfilled') && (
+                  <p className="campaign-policy-note">
+                    {contribution.status === 'accepted'
+                      ? 'The organisation accepted this offer. Coordinate fulfilment directly with them; accepted offers can no longer be withdrawn here.'
+                      : 'The organisation marked this offer fulfilled.'}
+                    {contribution.organisation_email && (
+                      <> Contact: <a href={`mailto:${contribution.organisation_email}`}>{contribution.organisation_email}</a>.</>
+                    )}
+                  </p>
+                )}
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function OrganisationContributionPanel() {
+  const [contributions, setContributions] = useState<OrganisationContribution[]>([])
+  const [loading, setLoading] = useState(true)
+  const [updatingId, setUpdatingId] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getOrganisationContributions()
+      .then((loadedContributions) => {
+        if (active) setContributions(loadedContributions)
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function handleStatusUpdate(
+    contributionId: number,
+    status: 'accepted' | 'declined' | 'fulfilled',
+  ) {
+    setError(null)
+    setNotice(null)
+    setUpdatingId(contributionId)
+    try {
+      const updatedContribution = await updateOrganisationContributionStatus(contributionId, status)
+      setContributions((current) => current.map((contribution) => (
+        contribution.id === updatedContribution.id ? updatedContribution : contribution
+      )))
+      setNotice(`Contribution marked ${getContributionStatusLabel(updatedContribution.status).toLowerCase()}.`)
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  return (
+    <section className="contribution-panel" aria-labelledby="organisation-contributions-title">
+      <div className="campaign-panel-heading">
+        <div>
+          <h2 id="organisation-contributions-title">Manage contribution offers</h2>
+          <p>
+            Accept or decline new offers, then mark accepted support fulfilled when it has been received.
+            Contributor contact details are private to your organisation.
+          </p>
+        </div>
+        {!loading && !error && (
+          <span>{contributions.filter((contribution) => contribution.status === 'pending').length} pending</span>
+        )}
+      </div>
+      <p className="campaign-policy-note">
+        Monetary offers are pledges only. Arrange any transfer directly with the contributor;
+        JengaJamii never receives or holds funds.
+      </p>
+      {loading && <p className="report-loading" role="status">Loading contribution offers…</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {notice && <p className="profile-saved" role="status">{notice}</p>}
+      {!loading && !error && contributions.length === 0 && (
+        <div className="report-empty-state" role="status">
+          <h3>No contribution offers yet</h3>
+          <p>Offers for your approved campaigns will appear here.</p>
+        </div>
+      )}
+      {contributions.length > 0 && (
+        <ul className="contribution-list">
+          {contributions.map((contribution) => (
+            <li key={contribution.id}>
+              <article className="contribution-card">
+                <div className="campaign-card-heading">
+                  <div>
+                    <p className="eyebrow">
+                      {contribution.campaign_title} · {getContributionTypeLabel(contribution.contribution_type)}
+                    </p>
+                    <h3>{contribution.contributor_name}</h3>
+                    {contribution.contributor_email && (
+                      <a href={`mailto:${contribution.contributor_email}`}>
+                        {contribution.contributor_email}
+                      </a>
+                    )}
+                  </div>
+                  <span className={`contribution-status-badge contribution-status-${contribution.status}`}>
+                    {getContributionStatusLabel(contribution.status)}
+                  </span>
+                </div>
+                {contribution.contribution_type === 'monetary' && contribution.amount && (
+                  <p><strong>Intended amount:</strong> {formatCampaignAmount(contribution.amount)}</p>
+                )}
+                {contribution.description && <p>{contribution.description}</p>}
+                <div className="moderation-action-buttons">
+                  {contribution.status === 'pending' && (
+                    <>
+                      <button
+                        className="button button-orange"
+                        type="button"
+                        disabled={updatingId !== null}
+                        onClick={() => void handleStatusUpdate(contribution.id, 'accepted')}
+                      >
+                        {updatingId === contribution.id ? 'Saving…' : 'Accept offer'}
+                      </button>
+                      <button
+                        className="button button-outline"
+                        type="button"
+                        disabled={updatingId !== null}
+                        onClick={() => void handleStatusUpdate(contribution.id, 'declined')}
+                      >
+                        Decline
+                      </button>
+                    </>
+                  )}
+                  {contribution.status === 'accepted' && (
+                    <>
+                      <button
+                        className="button button-orange"
+                        type="button"
+                        disabled={updatingId !== null}
+                        onClick={() => void handleStatusUpdate(contribution.id, 'fulfilled')}
+                      >
+                        {updatingId === contribution.id ? 'Saving…' : 'Mark fulfilled'}
+                      </button>
+                      <button
+                        className="button button-outline"
+                        type="button"
+                        disabled={updatingId !== null}
+                        onClick={() => void handleStatusUpdate(contribution.id, 'declined')}
+                      >
+                        Decline
+                      </button>
+                    </>
+                  )}
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 function CommunityAidPage() {
   const [organisations, setOrganisations] = useState<PublicOrganisation[]>([])
   const [campaigns, setCampaigns] = useState<PublicCampaign[]>([])
@@ -2563,6 +2876,14 @@ function CommunityAidPage() {
                           <dd>{formatCampaignAmount(campaign.target_amount)}</dd>
                         </div>
                       )}
+                      <div>
+                        <dt>Fulfilled offers</dt>
+                        <dd>{campaign.fulfilled_contribution_count}</dd>
+                      </div>
+                      <div>
+                        <dt>Organisation-confirmed direct funds</dt>
+                        <dd>{formatCampaignAmount(campaign.fulfilled_monetary_amount)}</dd>
+                      </div>
                     </dl>
                     {campaign.non_cash_needs && (
                       <p className="campaign-public-needs"><strong>Other needs:</strong> {campaign.non_cash_needs}</p>
@@ -2655,6 +2976,14 @@ function ImpactPage() {
   }, [])
 
   const formatCount = (value: number) => new Intl.NumberFormat('en-KE').format(value)
+  const fulfilledMonetaryAmount = campaigns.reduce(
+    (total, campaign) => total + Number(campaign.fulfilled_monetary_amount),
+    0,
+  )
+  const fulfilledContributionCount = campaigns.reduce(
+    (total, campaign) => total + campaign.fulfilled_contribution_count,
+    0,
+  )
 
   return (
     <Layout>
@@ -2664,7 +2993,8 @@ function ImpactPage() {
           <h1>Impact starts with visible action.</h1>
           <p>
             Follow public infrastructure reports and administrator-approved community campaigns.
-            These figures describe activity on JengaJamii, not completed services or funds raised.
+            Fulfilled offers and direct monetary totals are reported by campaign organisations,
+            not independently audited or processed by JengaJamii.
           </p>
         </div>
       </section>
@@ -2685,6 +3015,28 @@ function ImpactPage() {
                 {loadingCampaigns ? '…' : campaignsError ? '—' : formatCount(campaigns.length)}
               </strong>
               <p>Campaigns approved for public viewing</p>
+            </article>
+            <article className="impact-metric-card">
+              <p className="eyebrow">FULFILLED SUPPORT</p>
+              <strong>
+                {loadingCampaigns
+                  ? '…'
+                  : campaignsError
+                    ? '—'
+                    : formatCount(fulfilledContributionCount)}
+              </strong>
+              <p>Offers organisations have marked fulfilled</p>
+            </article>
+            <article className="impact-metric-card">
+              <p className="eyebrow">DIRECT MONETARY SUPPORT</p>
+              <strong className="impact-money-value">
+                {loadingCampaigns
+                  ? '…'
+                  : campaignsError
+                    ? '—'
+                    : formatCampaignAmount(fulfilledMonetaryAmount.toFixed(2))}
+              </strong>
+              <p>Organisation-reported funds arranged outside JengaJamii</p>
             </article>
           </div>
         </div>
@@ -2827,6 +3179,7 @@ function HelpPage() {
 }
 
 function CommunityCampaignDetailPage() {
+  const { user, loading: authLoading } = useAuth()
   const { campaignId: campaignIdParam } = useParams()
   const campaignId = Number(campaignIdParam)
   const campaignIdIsValid = Number.isSafeInteger(campaignId) && campaignId > 0
@@ -2840,6 +3193,11 @@ function CommunityCampaignDetailPage() {
   const error = campaignIdIsValid
     ? (result?.campaignId === campaignId ? result.error : null)
     : 'This campaign could not be found.'
+  const fulfilledAmount = campaign ? Number(campaign.fulfilled_monetary_amount) : 0
+  const monetaryTarget = campaign?.target_amount ? Number(campaign.target_amount) : null
+  const targetProgress = monetaryTarget && monetaryTarget > 0
+    ? Math.min(100, Math.round((fulfilledAmount / monetaryTarget) * 100))
+    : 0
 
   useEffect(() => {
     if (!campaignIdIsValid) return
@@ -2887,6 +3245,32 @@ function CommunityCampaignDetailPage() {
                   Indicative target: <strong>{formatCampaignAmount(campaign.target_amount)}</strong>
                 </p>
               )}
+              <section className="campaign-progress" aria-labelledby="campaign-progress-title">
+                <h2 id="campaign-progress-title">Organisation-reported fulfilled support</h2>
+                <p>
+                  Direct monetary contributions marked fulfilled by the organisation:
+                  {' '}<strong>{formatCampaignAmount(campaign.fulfilled_monetary_amount)}</strong>
+                </p>
+                {monetaryTarget && monetaryTarget > 0 && (
+                  <>
+                    <progress
+                      max={100}
+                      value={targetProgress}
+                      aria-label={`Organisation-reported progress: ${targetProgress}% of monetary target`}
+                    />
+                    <p>
+                      {targetProgress}% of the informational monetary target
+                      {' '}({formatCampaignAmount(campaign.fulfilled_monetary_amount)} of
+                      {' '}{formatCampaignAmount(campaign.target_amount)})
+                    </p>
+                  </>
+                )}
+                <p>
+                  {campaign.fulfilled_contribution_count} fulfilled
+                  {' '}{campaign.fulfilled_contribution_count === 1 ? 'offer' : 'offers'} across all support types.
+                  These totals are reported by the organisation; JengaJamii does not process or independently verify transfers.
+                </p>
+              </section>
               <section className="campaign-detail-description">
                 <h2>About this campaign</h2>
                 <p>{campaign.description}</p>
@@ -2898,13 +3282,129 @@ function CommunityCampaignDetailPage() {
                 </section>
               )}
               <p className="campaign-policy-note">
-                JengaJamii does not collect or hold payments. Confirm campaign details and contribution arrangements directly with the organisation.
+                Monetary offers are pledges only. Contributors arrange transfers directly with the organisation;
+                JengaJamii never receives or holds funds.
               </p>
+              <section className="campaign-contribution-offer" aria-labelledby="campaign-contribution-title">
+                <h2 id="campaign-contribution-title">Offer support</h2>
+                {authLoading ? (
+                  <p className="report-loading" role="status">Checking your account…</p>
+                ) : user?.role === 'citizen' ? (
+                  <CampaignContributionForm campaignId={campaign.id} />
+                ) : user ? (
+                  <p className="campaign-policy-note">
+                    Contribution offers are available to signed-in citizen accounts.
+                  </p>
+                ) : (
+                  <p>
+                    <Link className="text-link" to="/login">Sign in</Link>
+                    {' '}with a citizen account to offer money, goods, services or volunteer time.
+                  </p>
+                )}
+              </section>
             </>
           )}
         </div>
       </section>
     </Layout>
+  )
+}
+
+function CampaignContributionForm({ campaignId }: { campaignId: number }) {
+  const [contributionType, setContributionType] = useState<ContributionType>('monetary')
+  const [amount, setAmount] = useState('')
+  const [description, setDescription] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    setNotice(null)
+    setSubmitting(true)
+    const input: ContributionInput = {
+      contribution_type: contributionType,
+      amount: contributionType === 'monetary' ? amount.trim() || null : null,
+      description: description.trim(),
+    }
+    try {
+      await createCampaignContribution(campaignId, input)
+      setAmount('')
+      setDescription('')
+      setNotice(
+        contributionType === 'monetary'
+          ? 'Your pledge was sent to the organisation. Arrange any transfer directly with them.'
+          : 'Your support offer was sent to the organisation for review.',
+      )
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <form className="contribution-form" onSubmit={handleSubmit}>
+      <p>
+        Only organisation-confirmed fulfilled offers appear in public progress. Your name, account
+        email and offer details are shared with this verified organisation, not shown publicly.
+      </p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {notice && <p className="profile-saved" role="status">{notice}</p>}
+      <label>
+        Type of support
+        <select
+          value={contributionType}
+          onChange={(event) => {
+            const selectedType = event.target.value
+            if (
+              selectedType === 'monetary'
+              || selectedType === 'goods'
+              || selectedType === 'services'
+              || selectedType === 'volunteer'
+            ) {
+              setContributionType(selectedType)
+            }
+          }}
+        >
+          <option value="monetary">Monetary pledge (KES, arranged directly)</option>
+          <option value="goods">Goods</option>
+          <option value="services">Services</option>
+          <option value="volunteer">Volunteer time</option>
+        </select>
+      </label>
+      {contributionType === 'monetary' && (
+        <label>
+          Intended amount in KES
+          <input
+            type="number"
+            min="0.01"
+            step="0.01"
+            required
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+          />
+        </label>
+      )}
+      <label>
+        {contributionType === 'monetary' ? 'Message (optional)' : 'Describe your offer'}
+        <textarea
+          rows={3}
+          required={contributionType !== 'monetary'}
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+        />
+      </label>
+      {contributionType === 'monetary' && (
+        <p className="campaign-policy-note">
+          This records an intention only. JengaJamii does not collect, process or hold money.
+        </p>
+      )}
+      <button className="button button-orange" type="submit" disabled={submitting}>
+        {submitting ? 'Sending offer…' : 'Send offer to organisation'}
+      </button>
+    </form>
   )
 }
 

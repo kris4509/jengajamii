@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'infrastructure',
     'organisations',
     'campaigns',
+    'contributions',
     'django_cleanup.apps.CleanupConfig',
 ]
 

@@ -184,8 +184,44 @@ export interface PublicCampaign {
   organisation_website: string
   target_amount: string | null
   non_cash_needs: string
+  fulfilled_monetary_amount: string
+  fulfilled_contribution_count: number
   created_at: string
   updated_at: string
+}
+
+export type ContributionType = 'monetary' | 'goods' | 'services' | 'volunteer'
+
+export type ContributionStatus =
+  | 'pending'
+  | 'accepted'
+  | 'fulfilled'
+  | 'declined'
+  | 'withdrawn'
+
+export interface ContributionInput {
+  contribution_type: ContributionType
+  amount: string | null
+  description: string
+}
+
+export interface CitizenContribution extends ContributionInput {
+  id: number
+  campaign_id: number
+  campaign_title: string
+  organisation_name: string
+  campaign_is_public: boolean
+  organisation_email: string | null
+  status: ContributionStatus
+  created_at: string
+  updated_at: string
+  accepted_at: string | null
+  fulfilled_at: string | null
+}
+
+export interface OrganisationContribution extends CitizenContribution {
+  contributor_name: string
+  contributor_email: string | null
 }
 
 interface ApiErrorBody {
@@ -203,6 +239,7 @@ const apiUrl = `${apiBaseUrl}/v1`
 const authUrl = `${apiUrl}/auth`
 const organisationsUrl = `${apiUrl}/organisations`
 const campaignsUrl = `${apiUrl}/campaigns`
+const contributionsUrl = `${apiUrl}/contributions`
 let csrfToken: string | null = null
 
 export class ApiError extends Error {
@@ -523,6 +560,44 @@ export function getPublicCampaigns(): Promise<PublicCampaign[]> {
 
 export function getPublicCampaign(campaignId: number): Promise<PublicCampaign> {
   return request<PublicCampaign>(campaignsUrl, `${campaignId}/`)
+}
+
+export function createCampaignContribution(
+  campaignId: number,
+  input: ContributionInput,
+): Promise<CitizenContribution> {
+  return request<CitizenContribution>(
+    contributionsUrl,
+    `campaigns/${campaignId}/`,
+    { method: 'POST', body: input },
+  )
+}
+
+export function getMyContributions(): Promise<CitizenContribution[]> {
+  return request<CitizenContribution[]>(contributionsUrl, 'mine/')
+}
+
+export function withdrawContribution(contributionId: number): Promise<CitizenContribution> {
+  return request<CitizenContribution>(
+    contributionsUrl,
+    `mine/${contributionId}/withdraw/`,
+    { method: 'POST' },
+  )
+}
+
+export function getOrganisationContributions(): Promise<OrganisationContribution[]> {
+  return request<OrganisationContribution[]>(contributionsUrl, 'organisation/')
+}
+
+export function updateOrganisationContributionStatus(
+  contributionId: number,
+  status: 'accepted' | 'declined' | 'fulfilled',
+): Promise<OrganisationContribution> {
+  return request<OrganisationContribution>(
+    contributionsUrl,
+    `organisation/${contributionId}/status/`,
+    { method: 'PATCH', body: { status } },
+  )
 }
 
 export function formatApiError(error: unknown): string {

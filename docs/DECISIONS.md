@@ -94,4 +94,10 @@
 
 - **Decision:** Campaigns may describe an informational monetary target in KES, non-cash needs, or both. JengaJamii does not collect, process or hold campaign funds.
 - **Reason:** Let organisations communicate the assistance needed without introducing financial custody into the MVP.
-- **Consequences:** A campaign must provide at least one type of need. Monetary targets are informational only; payment and pledge workflows are out of scope for this phase.
+- **Consequences:** A campaign must provide at least one type of need. Monetary targets are informational only; payment processing remains out of scope. Off-platform offers follow the separate contribution workflow below.
+
+### Community contributions and fulfilment
+
+- **Decision:** Only signed-in citizen accounts may offer monetary, goods, services or volunteer contributions to currently approved campaigns from verified organisations. Monetary offers record intent only; donors coordinate and transfer funds directly with the organisation. JengaJamii does not process, hold or independently verify funds.
+- **Reason:** Allow organisations to coordinate support while keeping payment custody and transaction processing out of the platform.
+- **Consequences:** Contributions begin pending. The owning organisation may accept or decline a pending contribution, and may mark an accepted contribution fulfilled or declined. Contributors may withdraw while a contribution is pending, but not after acceptance. The campaign-owning organisation can see contributor contact details for coordination; contributors can see the organisation's contact email privately after acceptance. Public campaign progress shows only organisation-marked fulfilled monetary totals and counts, never contributor identities, descriptions or pending pledges. Progress is an organisation-reported record, not an independent audit.

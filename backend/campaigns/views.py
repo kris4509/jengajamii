@@ -1,6 +1,9 @@
+from decimal import Decimal
 from typing import cast
 
 from django.db import transaction
+from django.db.models import Count, DecimalField, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, status
@@ -9,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
+from contributions.models import Contribution
 from organisations.models import OrganisationProfile
 
 from .models import Campaign, CampaignCategory
@@ -152,16 +156,41 @@ class CampaignReviewView(APIView):
 class PublicCampaignListView(generics.ListAPIView):
     permission_classes = (AllowAny,)
     serializer_class = PublicCampaignSerializer
-    queryset = Campaign.objects.filter(
-        status=Campaign.Status.APPROVED,
-        organisation__status=OrganisationProfile.Status.VERIFIED,
-    ).select_related('organisation', 'category', 'county')
+
+    def get_queryset(self):
+        return public_campaign_queryset()
 
 
 class PublicCampaignDetailView(generics.RetrieveAPIView):
     permission_classes = (AllowAny,)
     serializer_class = PublicCampaignSerializer
-    queryset = Campaign.objects.filter(
+
+    def get_queryset(self):
+        return public_campaign_queryset()
+
+
+def public_campaign_queryset():
+    return Campaign.objects.filter(
         status=Campaign.Status.APPROVED,
         organisation__status=OrganisationProfile.Status.VERIFIED,
-    ).select_related('organisation', 'category', 'county')
+    ).select_related(
+        'organisation',
+        'category',
+        'county',
+    ).annotate(
+        fulfilled_monetary_amount=Coalesce(
+            Sum(
+                'contributions__amount',
+                filter=Q(
+                    contributions__contribution_type=Contribution.Type.MONETARY,
+                    contributions__status=Contribution.Status.FULFILLED,
+                ),
+            ),
+            Value(Decimal('0.00')),
+            output_field=DecimalField(max_digits=16, decimal_places=2),
+        ),
+        fulfilled_contribution_count=Count(
+            'contributions',
+            filter=Q(contributions__status=Contribution.Status.FULFILLED),
+        ),
+    )

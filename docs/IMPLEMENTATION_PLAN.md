@@ -2,9 +2,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 6 - Contributions and Transparency
+- **Current phase:** Phase 7 - AI Assistant
 - **Repository state:** Git initialized and connected to GitHub
-- **Overall completion estimate:** 20%
+- **Overall completion estimate:** 25%
 
 ## Phase 0 - Project Discovery and Planning
 
@@ -72,10 +72,10 @@
 
 ## Phase 6 - Contributions and Transparency
 
-- [ ] Record monetary pledges, goods, services and volunteer contributions without custody of funds.
-- [ ] Implement organisation fulfilment tracking and citizen contribution history.
-- [ ] Build database-driven campaign progress and impact information.
-- [ ] Test contribution workflows.
+- [x] Record monetary pledges, goods, services and volunteer contributions without custody of funds.
+- [x] Implement organisation fulfilment tracking and citizen contribution history.
+- [x] Build database-driven campaign progress and impact information.
+- [x] Test contribution workflows.
 
 ## Phase 7 - AI Assistant
 

@@ -153,6 +153,12 @@ class PublicCampaignSerializer(serializers.ModelSerializer):
     county_name = serializers.CharField(source='county.name', read_only=True, allow_null=True)
     organisation_name = serializers.CharField(source='organisation.name', read_only=True)
     organisation_website = serializers.CharField(source='organisation.website', read_only=True)
+    fulfilled_monetary_amount = serializers.DecimalField(
+        max_digits=16,
+        decimal_places=2,
+        read_only=True,
+    )
+    fulfilled_contribution_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Campaign
@@ -167,6 +173,8 @@ class PublicCampaignSerializer(serializers.ModelSerializer):
             'organisation_website',
             'target_amount',
             'non_cash_needs',
+            'fulfilled_monetary_amount',
+            'fulfilled_contribution_count',
             'created_at',
             'updated_at',
         )
