@@ -85,6 +85,9 @@ function Layout({ children }: { children: ReactNode }) {
           <nav className="main-nav" aria-label="Main navigation">
             <Link to="/infrastructure">Infrastructure Watch</Link>
             <Link to="/aid">Community Aid</Link>
+            <Link to="/communities">Explore</Link>
+            <Link to="/impact">Impact</Link>
+            <Link to="/help">Help</Link>
             <Link to="/about">About</Link>
           </nav>
           {user ? (
@@ -112,6 +115,9 @@ function Layout({ children }: { children: ReactNode }) {
             <h3>Platform</h3>
             <Link to="/infrastructure">Infrastructure Watch</Link>
             <Link to="/aid">Community Aid</Link>
+            <Link to="/communities">Explore Communities</Link>
+            <Link to="/impact">Impact</Link>
+            <Link to="/help">Help</Link>
             <Link to="/about">About JengaJamii</Link>
           </div>
           <div>
@@ -223,6 +229,111 @@ function SimplePage({ title, description }: { title: string; description: string
         <div className="container narrow">
           <h1>{title}</h1>
           <p>{description}</p>
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
+function ExploreCommunitiesPage() {
+  const [organisations, setOrganisations] = useState<PublicOrganisation[]>([])
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getVerifiedOrganisations()
+      .then((loadedOrganisations) => {
+        if (active) setOrganisations(loadedOrganisations)
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const normalizedSearch = search.trim().toLowerCase()
+  const filteredOrganisations = organisations.filter((organisation) => (
+    `${organisation.name} ${organisation.county_name ?? ''} ${organisation.description}`
+      .toLowerCase()
+      .includes(normalizedSearch)
+  ))
+
+  return (
+    <Layout>
+      <section className="module-hero">
+        <div className="container narrow">
+          <p className="eyebrow">VERIFIED COMMUNITY DIRECTORY</p>
+          <h1>Explore Communities</h1>
+          <p>
+            Discover organisations approved to represent their community on JengaJamii.
+            Browse their public profiles and find campaigns that have passed administrator review.
+          </p>
+          <div className="hero-actions">
+            <Link className="button button-orange" to="/aid">Browse approved campaigns</Link>
+            <Link className="button button-outline" to="/impact">See platform activity</Link>
+          </div>
+        </div>
+      </section>
+      <section className="organisation-public-section" aria-labelledby="community-directory-title">
+        <div className="container">
+          <div className="organisation-panel-heading">
+            <div>
+              <h2 id="community-directory-title">Verified organisations</h2>
+              <p>Profiles are listed only after administrator verification.</p>
+            </div>
+          </div>
+          <label className="directory-search">
+            Search by organisation, county or description
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="For example, Nairobi or community health"
+            />
+          </label>
+          {loading && <p className="report-loading" role="status">Loading verified communities…</p>}
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {!loading && !error && organisations.length === 0 && (
+            <div className="report-empty-state" role="status">
+              <h3>No verified organisations yet</h3>
+              <p>Approved organisation profiles will appear here.</p>
+            </div>
+          )}
+          {!loading && !error && organisations.length > 0 && filteredOrganisations.length === 0 && (
+            <div className="report-empty-state" role="status">
+              <h3>No matching communities</h3>
+              <p>Try a different organisation name, county or search term.</p>
+            </div>
+          )}
+          {filteredOrganisations.length > 0 && (
+            <ul className="organisation-public-list">
+              {filteredOrganisations.map((organisation) => (
+                <li key={organisation.id}>
+                  <article className="organisation-public-card">
+                    <span className="report-status-badge report-status-verified">Verified</span>
+                    <h3>{organisation.name}</h3>
+                    {organisation.county_name && (
+                      <p className="organisation-public-county">{organisation.county_name}</p>
+                    )}
+                    <p>{organisation.description}</p>
+                    {organisation.website && (
+                      <a href={organisation.website} target="_blank" rel="noreferrer">
+                        Visit organisation website
+                      </a>
+                    )}
+                  </article>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
     </Layout>
@@ -2507,6 +2618,214 @@ function CommunityAidPage() {
   )
 }
 
+function ImpactPage() {
+  const [reports, setReports] = useState<PublicInfrastructureReport[]>([])
+  const [campaigns, setCampaigns] = useState<PublicCampaign[]>([])
+  const [loadingReports, setLoadingReports] = useState(true)
+  const [loadingCampaigns, setLoadingCampaigns] = useState(true)
+  const [reportsError, setReportsError] = useState<string | null>(null)
+  const [campaignsError, setCampaignsError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getPublicInfrastructureReports()
+      .then((loadedReports) => {
+        if (active) setReports(loadedReports)
+      })
+      .catch((reason: unknown) => {
+        if (active) setReportsError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoadingReports(false)
+      })
+    getPublicCampaigns()
+      .then((loadedCampaigns) => {
+        if (active) setCampaigns(loadedCampaigns)
+      })
+      .catch((reason: unknown) => {
+        if (active) setCampaignsError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoadingCampaigns(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const formatCount = (value: number) => new Intl.NumberFormat('en-KE').format(value)
+
+  return (
+    <Layout>
+      <section className="module-hero">
+        <div className="container narrow">
+          <p className="eyebrow">TRANSPARENT COMMUNITY ACTION</p>
+          <h1>Impact starts with visible action.</h1>
+          <p>
+            Follow public infrastructure reports and administrator-approved community campaigns.
+            These figures describe activity on JengaJamii, not completed services or funds raised.
+          </p>
+        </div>
+      </section>
+      <section className="impact-overview-section" aria-labelledby="impact-overview-title">
+        <div className="container">
+          <h2 id="impact-overview-title">Public platform activity</h2>
+          <div className="impact-metric-grid">
+            <article className="impact-metric-card">
+              <p className="eyebrow">INFRASTRUCTURE WATCH</p>
+              <strong>
+                {loadingReports ? '…' : reportsError ? '—' : formatCount(reports.length)}
+              </strong>
+              <p>Reports published for public viewing</p>
+            </article>
+            <article className="impact-metric-card">
+              <p className="eyebrow">COMMUNITY AID</p>
+              <strong>
+                {loadingCampaigns ? '…' : campaignsError ? '—' : formatCount(campaigns.length)}
+              </strong>
+              <p>Campaigns approved for public viewing</p>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section className="impact-activity-section" aria-labelledby="impact-activity-title">
+        <div className="container">
+          <div className="organisation-panel-heading">
+            <div>
+              <h2 id="impact-activity-title">Recent public activity</h2>
+              <p>Only published reports and approved campaigns are included.</p>
+            </div>
+          </div>
+          <div className="impact-activity-grid">
+            <section className="impact-activity-card" aria-labelledby="impact-reports-title">
+              <h3 id="impact-reports-title">Infrastructure reports</h3>
+              {loadingReports && <p className="report-loading" role="status">Loading published reports…</p>}
+              {reportsError && <p className="form-error" role="alert">{reportsError}</p>}
+              {!loadingReports && !reportsError && reports.length === 0 && (
+                <p className="report-empty-state" role="status">No reports have been published yet.</p>
+              )}
+              {reports.length > 0 && (
+                <ul className="impact-activity-list">
+                  {reports.slice(0, 3).map((report) => (
+                    <li key={report.id}>
+                      <Link to={`/infrastructure/reports/${report.id}`}>
+                        <strong>{report.title}</strong>
+                        <span>
+                          {report.reference} · {report.county_name ?? 'Location not specified'}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link className="text-link" to="/infrastructure">Browse public reports</Link>
+            </section>
+            <section className="impact-activity-card" aria-labelledby="impact-campaigns-title">
+              <h3 id="impact-campaigns-title">Community campaigns</h3>
+              {loadingCampaigns && <p className="report-loading" role="status">Loading approved campaigns…</p>}
+              {campaignsError && <p className="form-error" role="alert">{campaignsError}</p>}
+              {!loadingCampaigns && !campaignsError && campaigns.length === 0 && (
+                <p className="report-empty-state" role="status">No campaigns have been approved yet.</p>
+              )}
+              {campaigns.length > 0 && (
+                <ul className="impact-activity-list">
+                  {campaigns.slice(0, 3).map((campaign) => (
+                    <li key={campaign.id}>
+                      <Link to={`/aid/campaigns/${campaign.id}`}>
+                        <strong>{campaign.title}</strong>
+                        <span>{campaign.organisation_name} · {campaign.category_name}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link className="text-link" to="/aid">Browse approved campaigns</Link>
+            </section>
+          </div>
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
+function HelpPage() {
+  return (
+    <Layout>
+      <section className="module-hero">
+        <div className="container narrow">
+          <p className="eyebrow">JENGAJAMII HELP</p>
+          <h1>Clear steps for taking part.</h1>
+          <p>
+            Learn how to report a community infrastructure concern, follow public updates
+            and find verified community initiatives.
+          </p>
+          <div className="hero-actions">
+            <Link className="button button-orange" to="/register">Create a citizen account</Link>
+            <Link className="button button-outline" to="/infrastructure">Browse public reports</Link>
+          </div>
+        </div>
+      </section>
+      <section className="help-content-section" aria-labelledby="help-steps-title">
+        <div className="container narrow">
+          <h2 id="help-steps-title">Getting started</h2>
+          <ol className="help-steps">
+            <li>
+              <h3>Report an infrastructure concern</h3>
+              <p>Create a citizen account, describe the issue and its location, then submit it for review.</p>
+              <Link className="text-link" to="/infrastructure/report">Start a report</Link>
+            </li>
+            <li>
+              <h3>Follow public updates</h3>
+              <p>Published reports appear in Infrastructure Watch after they have been reviewed and made public.</p>
+              <Link className="text-link" to="/infrastructure">Open Infrastructure Watch</Link>
+            </li>
+            <li>
+              <h3>Find community initiatives</h3>
+              <p>Browse profiles approved by administrators and campaigns that have passed campaign review.</p>
+              <Link className="text-link" to="/communities">Explore verified communities</Link>
+            </li>
+          </ol>
+          <h2>Frequently asked questions</h2>
+          <div className="help-faq-list">
+            <details>
+              <summary>Is JengaJamii an emergency or government service?</summary>
+              <p>
+                No. JengaJamii is an independent community platform, not an emergency service or
+                official government reporting channel. For urgent danger, contact local emergency
+                services or the relevant local authorities.
+              </p>
+            </details>
+            <details>
+              <summary>When does a report appear publicly?</summary>
+              <p>
+                Reports are private until they have been reviewed and explicitly published.
+                Your own submissions and their status are available from your account.
+              </p>
+            </details>
+            <details>
+              <summary>Does JengaJamii process campaign payments?</summary>
+              <p>
+                No. Campaign monetary targets are informational only. Contact the verified
+                organisation directly to confirm its needs and arrangements; do not send money
+                through JengaJamii.
+              </p>
+            </details>
+            <details>
+              <summary>How can an organisation publish a campaign?</summary>
+              <p>
+                A representative must apply for organisation verification. Once approved, the
+                organisation can submit campaigns for administrator review before they appear publicly.
+              </p>
+              <Link className="text-link" to="/aid">Learn about Community Aid</Link>
+            </details>
+          </div>
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
 function CommunityCampaignDetailPage() {
   const { campaignId: campaignIdParam } = useParams()
   const campaignId = Number(campaignIdParam)
@@ -2796,6 +3115,9 @@ function AppRoutes() {
         path="/aid/campaigns/:campaignId"
         element={<CommunityCampaignDetailPage />}
       />
+      <Route path="/communities" element={<ExploreCommunitiesPage />} />
+      <Route path="/impact" element={<ImpactPage />} />
+      <Route path="/help" element={<HelpPage />} />
       <Route
         path="/about"
         element={<SimplePage title="About JengaJamii" description="JengaJamii helps communities report needs, coordinate assistance and strengthen accountability." />}

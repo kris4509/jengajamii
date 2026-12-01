@@ -6,9 +6,9 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Current development status
 
-- **Current phase:** Phase 5 - Organisations and Community Aid
-- **Last completed task:** Campaign workflows and final regression verification
-- **Next task:** Continue planned public pages or begin Phase 6 contributions
+- **Current phase:** Phase 6 - Contributions and Transparency
+- **Last completed task:** Explore Communities, Impact and Help pages
+- **Next task:** Implement contribution records without custody of funds
 - **Overall completion estimate:** 20%
 
 ## Completed functionality
@@ -32,12 +32,14 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Verified organisations can create, edit, submit and resubmit campaigns; administrators can approve or reject pending campaigns, and edits to approved campaigns hide them until reapproval.
 - Public campaign list and detail pages show only approved campaigns from verified organisations and omit applicant contact and review information.
 - Campaigns describe informational KES targets and/or non-cash needs; the platform does not process or hold funds.
+- Explore Communities lists searchable, administrator-verified organisations.
+- Impact displays live counts and recent activity for published reports and approved campaigns, without presenting activity as completed outcomes or funds raised.
+- Help provides reporting and campaign guidance, FAQs and the emergency-service disclaimer.
 - Fifty-three backend tests, frontend build/lint verification and clean Python diagnostics.
 
 ## Outstanding functionality
 
 - Field-verifier assignment workflow.
-- Explore Communities, Impact and Help pages.
 - Contributions, transparency, AI, notifications and deployment.
 
 ## Known issues and limitations
@@ -52,4 +54,4 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Next recommended action
 
-Continue with the planned Explore Communities, Impact and Help pages, or begin Phase 6 contribution workflows.
+Implement the Phase 6 contribution records and fulfilment workflows without processing or holding funds.

@@ -23,7 +23,7 @@ JengaJamii is an independent community platform for infrastructure reporting and
 
 ## 4. Current implementation status
 
-Phase 3 citizen account workflows and Phase 4 Infrastructure Watch are complete. Phase 5 organisation verification and campaign creation/review/public pages are implemented. Explore Communities, Impact and Help pages and Phase 6 contributions remain incomplete.
+Phases 2 through 5 are complete, including Infrastructure Watch, organisation verification, campaigns, and the Explore Communities, Impact and Help pages. Phase 6 contributions and transparency remain incomplete.
 
 ## 5. Completed features
 
@@ -39,11 +39,11 @@ Verified organisations can create and edit campaign drafts, submit them for revi
 
 ## 6. Incomplete features
 
-Contributions, transparency and AI features remain incomplete. Explore Communities, Impact and Help pages are also outstanding.
+Contributions, transparency and AI features remain incomplete.
 
 ## 7. Next task
 
-Continue with the planned Explore Communities, Impact and Help pages, or begin Phase 6 contribution workflows.
+Implement Phase 6 contribution records and fulfilment workflows without processing or holding funds.
 
 ## 8. Known bugs
 
@@ -89,4 +89,4 @@ Use the `.env.example` files. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for pa
 
 ## 15. Exact next task
 
-Choose the next planned slice: build the remaining Explore Communities, Impact and Help pages, or begin Phase 6 contributions.
+Begin Phase 6: implement contribution records and fulfilment tracking without processing or holding funds.

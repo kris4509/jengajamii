@@ -2,7 +2,7 @@
 
 ## Current status
 
-- **Current phase:** Phase 5 - Organisations and Community Aid
+- **Current phase:** Phase 6 - Contributions and Transparency
 - **Repository state:** Git initialized and connected to GitHub
 - **Overall completion estimate:** 20%
 
@@ -32,8 +32,8 @@
 - [x] Add Infrastructure Watch and Community Aid landing entry pages.
 - [x] Add About page entry point and responsive footer.
 - [x] Build public report and campaign listings/details.
-- [ ] Build Explore Communities, Impact and Help pages.
-- [ ] Add data-backed loading, empty and error states for public resources.
+- [x] Build Explore Communities, Impact and Help pages.
+- [x] Add data-backed loading, empty and error states for public resources.
 
 ## Phase 3 - Authentication and User Management
 
