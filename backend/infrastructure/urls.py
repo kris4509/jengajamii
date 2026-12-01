@@ -4,6 +4,7 @@ from .views import (
     CountyListView,
     InfrastructureCategoryListView,
     InfrastructureReportCreateView,
+    InfrastructureReportStatusTransitionView,
     SubCountyListView,
     WardListView,
 )
@@ -24,4 +25,9 @@ urlpatterns = [
         name='wards',
     ),
     path('reports/', InfrastructureReportCreateView.as_view(), name='report-list'),
+    path(
+        'reports/<int:report_id>/status/',
+        InfrastructureReportStatusTransitionView.as_view(),
+        name='report-status',
+    ),
 ]

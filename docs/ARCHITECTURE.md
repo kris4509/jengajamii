@@ -25,7 +25,8 @@ The initial Django models cover categories, reports, images, status history and
 county/sub-county/ward locations. Reference-data records are manageable through Django admin and
 must be loaded from a maintained source. Authenticated report submission accepts up to five
 JPEG, PNG or WebP images (5 MiB each); embedded metadata is retained, and submission responses
-do not expose image URLs.
+do not expose image URLs. Field verifiers and administrators can change report status through a
+controlled, atomic transition endpoint; citizens and organisations cannot moderate reports.
 
 ### Community Aid
 
@@ -62,7 +63,7 @@ superusers are created with `createsuperuser`.
 
 ## Database relationships
 
-Infrastructure locations form a county → sub-county → ward hierarchy. Sub-county names are unique within a county and ward names within a sub-county. Reports may reference a ward or provide coordinates, have a generated reference and begin in the submitted, non-public state. Report status history stores the previous and new status, actor, note and timestamp rather than relying on free-text workflow state. Public listing and moderation endpoints are not yet implemented.
+Infrastructure locations form a county → sub-county → ward hierarchy. Sub-county names are unique within a county and ward names within a sub-county. Reports may reference a ward or provide coordinates, have a generated reference and begin in the submitted, non-public state. Report status history stores the previous and new status, actor, note and timestamp rather than relying on free-text workflow state. Allowed transitions are submitted to under review or rejected; under review to verified, referred or rejected; verified to referred or resolved; and referred to resolved. Resolved and rejected are terminal. Public listing and moderation interfaces are not yet implemented.
 
 Organisation verification and campaign approval remain separate workflow models.
 

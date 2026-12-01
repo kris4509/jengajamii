@@ -150,6 +150,28 @@ class InfrastructureApiTests(APITestCase):
             'longitude': '36.789000',
         }
 
+    def create_report_with_initial_history(self, status_value=None):
+        report_status = status_value or InfrastructureReport.Status.SUBMITTED
+        report = InfrastructureReport.objects.create(
+            reporter=self.reporter,
+            category=self.category,
+            ward=self.ward,
+            title='Damaged road surface',
+            description='A large pothole is affecting traffic.',
+            status=report_status,
+        )
+        InfrastructureReportStatusHistory.objects.create(
+            report=report,
+            new_status=report_status,
+            changed_by=self.reporter,
+            note=(
+                'Report submitted.'
+                if report_status == InfrastructureReport.Status.SUBMITTED
+                else 'Initial status for test.'
+            ),
+        )
+        return report
+
     @staticmethod
     def image_upload(image_format='PNG', filename=None, include_metadata=False):
         mime_types = {
@@ -391,3 +413,236 @@ class InfrastructureApiTests(APITestCase):
 
         self.assertEqual(rejected.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(accepted.status_code, status.HTTP_201_CREATED)
+
+    def test_field_verifier_and_administrator_transitions_record_actor_and_history(self):
+        report = self.create_report_with_initial_history()
+        transition_url = reverse('infrastructure:report-status', args=(report.pk,))
+        verifier = User.objects.create_user(
+            email='verifier@example.org',
+            password='A-strong-password-42',
+            role=User.Role.FIELD_VERIFIER,
+        )
+        administrator = User.objects.create_user(
+            email='administrator@example.org',
+            password='A-strong-password-42',
+            role=User.Role.ADMINISTRATOR,
+        )
+
+        self.api_client.force_authenticate(user=verifier)
+        review_response = cast(
+            Response,
+            self.api_client.patch(
+                transition_url,
+                {'status': InfrastructureReport.Status.UNDER_REVIEW, 'note': 'Review started.'},
+                format='json',
+            ),
+        )
+
+        self.assertEqual(review_response.status_code, status.HTTP_200_OK)
+        review_data = response_mapping(review_response)
+        review_history = cast(dict[str, object], review_data['history'])
+        self.assertEqual(review_data['status'], InfrastructureReport.Status.UNDER_REVIEW)
+        self.assertEqual(review_history['previous_status'], InfrastructureReport.Status.SUBMITTED)
+        self.assertEqual(review_history['new_status'], InfrastructureReport.Status.UNDER_REVIEW)
+        self.assertEqual(review_history['changed_by'], verifier.pk)
+        self.assertEqual(review_history['note'], 'Review started.')
+
+        self.api_client.force_authenticate(user=administrator)
+        verification_response = cast(
+            Response,
+            self.api_client.patch(
+                transition_url,
+                {'status': InfrastructureReport.Status.VERIFIED},
+                format='json',
+            ),
+        )
+
+        self.assertEqual(verification_response.status_code, status.HTTP_200_OK)
+        report.refresh_from_db()
+        self.assertEqual(report.status, InfrastructureReport.Status.VERIFIED)
+        self.assertEqual(
+            InfrastructureReportStatusHistory.objects.filter(report=report).count(),
+            3,
+        )
+        verification_history = InfrastructureReportStatusHistory.objects.get(
+            report=report,
+            new_status=InfrastructureReport.Status.VERIFIED,
+        )
+        self.assertEqual(verification_history.previous_status, InfrastructureReport.Status.UNDER_REVIEW)
+        self.assertEqual(verification_history.changed_by, administrator)
+        self.assertEqual(verification_history.note, '')
+
+    def test_citizens_and_organisations_cannot_transition_report_status(self):
+        report = self.create_report_with_initial_history()
+        transition_url = reverse('infrastructure:report-status', args=(report.pk,))
+        anonymous_response = cast(
+            Response,
+            APIClient().patch(
+                transition_url,
+                {'status': InfrastructureReport.Status.UNDER_REVIEW},
+                format='json',
+            ),
+        )
+
+        self.assertEqual(anonymous_response.status_code, status.HTTP_403_FORBIDDEN)
+        for role, email in (
+            (User.Role.CITIZEN, 'status-citizen@example.org'),
+            (User.Role.ORGANISATION, 'status-organisation@example.org'),
+        ):
+            with self.subTest(role=role):
+                user = User.objects.create_user(
+                    email=email,
+                    password='A-strong-password-42',
+                    role=role,
+                )
+                self.api_client.force_authenticate(user=user)
+                response = cast(
+                    Response,
+                    self.api_client.patch(
+                        transition_url,
+                        {'status': InfrastructureReport.Status.UNDER_REVIEW},
+                        format='json',
+                    ),
+                )
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+        report.refresh_from_db()
+        self.assertEqual(report.status, InfrastructureReport.Status.SUBMITTED)
+        self.assertEqual(InfrastructureReportStatusHistory.objects.filter(report=report).count(), 1)
+
+    def test_invalid_transitions_and_unexpected_fields_do_not_change_report(self):
+        report = self.create_report_with_initial_history()
+        transition_url = reverse('infrastructure:report-status', args=(report.pk,))
+        verifier = User.objects.create_user(
+            email='invalid-transition-verifier@example.org',
+            password='A-strong-password-42',
+            role=User.Role.FIELD_VERIFIER,
+        )
+        self.api_client.force_authenticate(user=verifier)
+
+        skipped_transition = cast(
+            Response,
+            self.api_client.patch(
+                transition_url,
+                {'status': InfrastructureReport.Status.VERIFIED},
+                format='json',
+            ),
+        )
+        self.assertEqual(skipped_transition.status_code, status.HTTP_400_BAD_REQUEST)
+        unexpected_field = cast(
+            Response,
+            self.api_client.patch(
+                transition_url,
+                {'status': InfrastructureReport.Status.UNDER_REVIEW, 'is_public': True},
+                format='json',
+            ),
+        )
+        self.assertEqual(unexpected_field.status_code, status.HTTP_400_BAD_REQUEST)
+
+        report.refresh_from_db()
+        self.assertEqual(report.status, InfrastructureReport.Status.SUBMITTED)
+        self.assertEqual(InfrastructureReportStatusHistory.objects.filter(report=report).count(), 1)
+
+    def test_resolved_and_rejected_reports_are_terminal(self):
+        verifier = User.objects.create_user(
+            email='terminal-transition-verifier@example.org',
+            password='A-strong-password-42',
+            role=User.Role.FIELD_VERIFIER,
+        )
+        self.api_client.force_authenticate(user=verifier)
+
+        for terminal_status in (
+            InfrastructureReport.Status.RESOLVED,
+            InfrastructureReport.Status.REJECTED,
+        ):
+            with self.subTest(terminal_status=terminal_status):
+                report = self.create_report_with_initial_history(terminal_status)
+                transition_url = reverse('infrastructure:report-status', args=(report.pk,))
+                response = cast(
+                    Response,
+                    self.api_client.patch(
+                        transition_url,
+                        {'status': InfrastructureReport.Status.UNDER_REVIEW},
+                        format='json',
+                    ),
+                )
+
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                report.refresh_from_db()
+                self.assertEqual(report.status, terminal_status)
+                self.assertEqual(
+                    InfrastructureReportStatusHistory.objects.filter(report=report).count(),
+                    1,
+                )
+
+    def test_all_documented_status_transitions_are_allowed(self):
+        verifier = User.objects.create_user(
+            email='workflow-verifier@example.org',
+            password='A-strong-password-42',
+            role=User.Role.FIELD_VERIFIER,
+        )
+        self.api_client.force_authenticate(user=verifier)
+        allowed_transitions = (
+            (InfrastructureReport.Status.SUBMITTED, InfrastructureReport.Status.UNDER_REVIEW),
+            (InfrastructureReport.Status.SUBMITTED, InfrastructureReport.Status.REJECTED),
+            (InfrastructureReport.Status.UNDER_REVIEW, InfrastructureReport.Status.VERIFIED),
+            (InfrastructureReport.Status.UNDER_REVIEW, InfrastructureReport.Status.REFERRED),
+            (InfrastructureReport.Status.UNDER_REVIEW, InfrastructureReport.Status.REJECTED),
+            (InfrastructureReport.Status.VERIFIED, InfrastructureReport.Status.REFERRED),
+            (InfrastructureReport.Status.VERIFIED, InfrastructureReport.Status.RESOLVED),
+            (InfrastructureReport.Status.REFERRED, InfrastructureReport.Status.RESOLVED),
+        )
+
+        for previous_status, new_status in allowed_transitions:
+            with self.subTest(previous_status=previous_status, new_status=new_status):
+                report = self.create_report_with_initial_history(previous_status)
+                response = cast(
+                    Response,
+                    self.api_client.patch(
+                        reverse('infrastructure:report-status', args=(report.pk,)),
+                        {'status': new_status},
+                        format='json',
+                    ),
+                )
+
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                history = InfrastructureReportStatusHistory.objects.get(
+                    report=report,
+                    new_status=new_status,
+                )
+                self.assertEqual(history.previous_status, previous_status)
+                self.assertEqual(history.changed_by, verifier)
+
+    def test_status_transition_requires_csrf(self):
+        report = self.create_report_with_initial_history()
+        verifier = User.objects.create_user(
+            email='csrf-verifier@example.org',
+            password='A-strong-password-42',
+            role=User.Role.FIELD_VERIFIER,
+        )
+        client = APIClient(enforce_csrf_checks=True)
+        client.force_login(verifier)
+        csrf_response = cast(Response, client.get(reverse('accounts:csrf')))
+        csrf_token = response_mapping(csrf_response)['csrfToken']
+        transition_url = reverse('infrastructure:report-status', args=(report.pk,))
+
+        rejected = cast(
+            Response,
+            client.patch(
+                transition_url,
+                {'status': InfrastructureReport.Status.UNDER_REVIEW},
+                format='json',
+            ),
+        )
+        accepted = cast(
+            Response,
+            client.patch(
+                transition_url,
+                {'status': InfrastructureReport.Status.UNDER_REVIEW},
+                format='json',
+                HTTP_X_CSRFTOKEN=csrf_token,
+            ),
+        )
+
+        self.assertEqual(rejected.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(accepted.status_code, status.HTTP_200_OK)

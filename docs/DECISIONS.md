@@ -53,3 +53,9 @@
 - **Decision:** Accept up to five JPEG, PNG or WebP images per report, at 5 MiB per image, and preserve embedded image metadata.
 - **Reason:** Use the upload policy confirmed by the project owner.
 - **Consequences:** GPS/EXIF metadata can contain sensitive details. The submission API does not return image URLs, and any future public-image workflow must explicitly account for this metadata policy.
+
+### Infrastructure report status workflow
+
+- **Decision:** Only field verifiers and administrators may change report status. Allowed transitions are submitted to under review or rejected; under review to verified, referred or rejected; verified to referred or resolved; and referred to resolved. Resolved and rejected reports are terminal. Transition notes are optional.
+- **Reason:** Preserve a controlled review lifecycle and record who made each status change without allowing citizens or organisations to moderate reports.
+- **Consequences:** Status changes are available through a CSRF-protected API; the status and history entry are written atomically.

@@ -18,6 +18,24 @@ from .models import (
 MAX_REPORT_IMAGES = 5
 MAX_REPORT_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 ALLOWED_REPORT_IMAGE_FORMATS = frozenset({'JPEG', 'PNG', 'WEBP'})
+REPORT_STATUS_TRANSITIONS = {
+    InfrastructureReport.Status.SUBMITTED: frozenset({
+        InfrastructureReport.Status.UNDER_REVIEW,
+        InfrastructureReport.Status.REJECTED,
+    }),
+    InfrastructureReport.Status.UNDER_REVIEW: frozenset({
+        InfrastructureReport.Status.VERIFIED,
+        InfrastructureReport.Status.REFERRED,
+        InfrastructureReport.Status.REJECTED,
+    }),
+    InfrastructureReport.Status.VERIFIED: frozenset({
+        InfrastructureReport.Status.REFERRED,
+        InfrastructureReport.Status.RESOLVED,
+    }),
+    InfrastructureReport.Status.REFERRED: frozenset({
+        InfrastructureReport.Status.RESOLVED,
+    }),
+}
 
 
 class ReportImageField(serializers.ImageField):
@@ -186,3 +204,39 @@ class InfrastructureReportCreateSerializer(serializers.ModelSerializer):
                 )
 
         return report
+
+
+class InfrastructureReportStatusTransitionSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=InfrastructureReport.Status.choices)
+    note = serializers.CharField(required=False, allow_blank=True, default='')
+
+    def to_internal_value(self, data):
+        accepted_fields = {'status', 'note'}
+        unexpected_fields = set(data) - accepted_fields
+        if unexpected_fields:
+            raise serializers.ValidationError(
+                {field: 'Unexpected field.' for field in sorted(unexpected_fields)}
+            )
+        return super().to_internal_value(data)
+
+    def validate_status(self, new_status):
+        assert self.instance is not None
+        allowed_statuses = REPORT_STATUS_TRANSITIONS.get(self.instance.status, frozenset())
+        if new_status not in allowed_statuses:
+            raise serializers.ValidationError(
+                f'Cannot transition a report from {self.instance.get_status_display()} '
+                f'to {dict(InfrastructureReport.Status.choices)[new_status]}.'
+            )
+        return new_status
+
+    def update(self, instance, validated_data):
+        previous_status = instance.status
+        instance.status = validated_data['status']
+        instance.save(update_fields=('status', 'updated_at'))
+        return InfrastructureReportStatusHistory.objects.create(
+            report=instance,
+            previous_status=previous_status,
+            new_status=instance.status,
+            changed_by=validated_data['changed_by'],
+            note=validated_data['note'],
+        )
