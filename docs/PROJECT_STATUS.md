@@ -23,16 +23,17 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Generic password-reset requests, emailed frontend link and single-use password reset tokens.
 - Django admin role assignment and a protected citizen account page.
 - Infrastructure category, county/sub-county/ward, report and status-history models with an initial migration.
-- Twenty-one backend account/model tests, frontend build/lint verification and clean Python diagnostics.
+- Authenticated report submission, category/location lookup APIs, initial status-history entries and validated image uploads.
+- Twenty-seven backend tests, frontend build/lint verification and clean Python diagnostics.
 
 ## In-progress functionality
 
-- Infrastructure Watch models are ready; authenticated report submission, validation and image uploads are next.
+- Infrastructure Watch submission is implemented; report status transitions, listing and moderation are next.
 - Some public content pages and data-driven APIs remain in progress.
 
 ## Outstanding functionality
 
-- Infrastructure report APIs, image upload handling, status-transition workflow, maps, moderation and verification.
+- Report status-transition workflow, report listing, maps, moderation and verification.
 - Organisation onboarding and verification; field-verifier assignment workflow.
 - Public report/campaign listings, Explore Communities, Impact and Help pages.
 - Campaigns, contributions, transparency, AI, notifications and deployment.
@@ -44,8 +45,9 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Demonstration accounts and seed data do not exist.
 - Password reset email uses the development console backend until production mail is configured.
 - `python manage.py check --deploy` is not production-ready yet: email, secret-key and HTTPS/HSTS settings need deployment configuration.
-- The report submission route remains informational until Infrastructure Watch is implemented.
+- County, sub-county, ward and category rows are not seeded; administrators must load maintained reference data.
+- Uploaded report images retain embedded metadata and are not exposed through a public report API.
 
 ## Next recommended action
 
-Implement authenticated Infrastructure Watch report submission and validation, including image uploads and status-history recording.
+Implement controlled report status transitions with actor and history recording, then build the citizen report listing.

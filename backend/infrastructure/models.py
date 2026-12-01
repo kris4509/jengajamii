@@ -1,4 +1,5 @@
 import uuid
+from pathlib import Path
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
@@ -9,6 +10,13 @@ from django.utils import timezone
 
 def generate_report_reference():
     return f'JJ-{timezone.now():%Y}-{uuid.uuid4().hex[:12].upper()}'
+
+
+def report_image_upload_path(instance, _filename):
+    extension = Path(_filename).suffix.lower()
+    if extension not in {'.jpg', '.jpeg', '.png', '.webp'}:
+        extension = ''
+    return f'infrastructure/reports/{instance.report_id}/{uuid.uuid4().hex}{extension}'
 
 
 class InfrastructureCategory(models.Model):
@@ -191,3 +199,19 @@ class InfrastructureReportStatusHistory(models.Model):
 
     def __str__(self):
         return f'{self.report.reference}: {self.new_status}'
+
+
+class InfrastructureReportImage(models.Model):
+    report = models.ForeignKey(
+        InfrastructureReport,
+        on_delete=models.CASCADE,
+        related_name='images',
+    )
+    image = models.ImageField(upload_to=report_image_upload_path)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('uploaded_at', 'pk')
+
+    def __str__(self):
+        return f'Image for {self.report.reference}'

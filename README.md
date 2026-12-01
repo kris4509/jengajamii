@@ -57,6 +57,11 @@ The API currently provides:
 - `POST /api/v1/auth/logout/`
 - `POST /api/v1/auth/password-reset/`
 - `POST /api/v1/auth/password-reset/confirm/`
+- `GET /api/v1/infrastructure/categories/`
+- `GET /api/v1/infrastructure/counties/`
+- `GET /api/v1/infrastructure/counties/{county_id}/subcounties/`
+- `GET /api/v1/infrastructure/subcounties/{subcounty_id}/wards/`
+- `POST /api/v1/infrastructure/reports/`
 
 Create administrative accounts with `python manage.py createsuperuser`. Public registration
 always creates a citizen; organisation verification and field-verifier assignment are not
@@ -70,10 +75,12 @@ not editable through that endpoint.
 ## Infrastructure Watch data
 
 The backend now defines infrastructure categories, Kenya's county/sub-county/ward hierarchy,
-reports with generated references and private-by-default publication, and report status-history
-records. The migration creates the schema only; category and administrative-location reference
-data must be loaded from a maintained source and can be managed through Django admin. Report
-submission and listing APIs are not implemented yet.
+reports with generated references and private-by-default publication, report status history and
+image attachments. The migration creates the schema only; categories and administrative-location
+reference data must be loaded from a maintained source and can be managed through Django admin.
+Authenticated report submissions accept up to five JPEG, PNG or WebP images, each no larger than
+5 MiB. Embedded image metadata is retained. The API does not expose image URLs or provide public
+report listings yet.
 
 The scaffold is still in development configuration. Set a production secret key, HTTPS
 redirect/HSTS policy and a real email backend before deployment; `manage.py check --deploy`

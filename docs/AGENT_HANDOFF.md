@@ -21,20 +21,21 @@ JengaJamii is an independent community platform for infrastructure reporting and
 
 ## 4. Current implementation status
 
-Phase 3 citizen account workflows are complete for registration, session authentication, password recovery and profile editing. Phase 4 Infrastructure Watch data models and their initial migration are complete. Some Phase 2 public data pages remain incomplete.
+Phase 3 citizen account workflows are complete for registration, session authentication, password recovery and profile editing. Phase 4 Infrastructure Watch models and authenticated report submission are implemented. Some Phase 2 public data pages remain incomplete.
 
 ## 5. Completed features
 
 Responsive branded homepage and module navigation. Citizen registration, email login, server-side sessions, logout, CSRF protection, authenticated current-user account page, profile editing and single-use password reset links are implemented and covered by tests.
 Infrastructure categories, county/sub-county/ward locations, reports, generated references and status-history storage are modeled and migrated.
+Authenticated report creation validates input, records the initial status event and accepts up to five JPEG/PNG/WebP images at 5 MiB each.
 
 ## 6. Incomplete features
 
-Infrastructure report submission APIs, image uploads, status-transition workflow, public listings, organisation verification/onboarding, campaigns and contributions remain incomplete.
+Report status-transition APIs, public report listings, maps, moderation and verification, organisation onboarding, campaigns and contributions remain incomplete.
 
 ## 7. Current task
 
-Implement authenticated report submission and validation, image upload handling, and status-history recording. Load categories and administrative locations only from a maintained reference-data source.
+Implement controlled report status transitions with actor/history recording, then build a citizen-owned report listing. Load categories and administrative locations only from a maintained reference-data source.
 
 ## 8. Known bugs
 
@@ -80,4 +81,4 @@ Use the `.env.example` files. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for pa
 
 ## 15. Exact next task
 
-Implement and test the authenticated Infrastructure Watch reporting workflow on top of the new models.
+Implement and test report status transitions, then continue with public listing and citizen dashboard workflows.

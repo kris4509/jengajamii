@@ -47,3 +47,9 @@
 - **Decision:** Use Django's expiring, single-use password reset tokens and the configured email backend. Return a generic response for all valid reset requests.
 - **Reason:** Avoid disclosing whether an email address has an account and rely on Django's maintained token/password mechanisms.
 - **Consequences:** The frontend URL and email backend must be configured for deployment; development uses the console backend.
+
+### Infrastructure report image uploads
+
+- **Decision:** Accept up to five JPEG, PNG or WebP images per report, at 5 MiB per image, and preserve embedded image metadata.
+- **Reason:** Use the upload policy confirmed by the project owner.
+- **Consequences:** GPS/EXIF metadata can contain sensitive details. The submission API does not return image URLs, and any future public-image workflow must explicitly account for this metadata policy.

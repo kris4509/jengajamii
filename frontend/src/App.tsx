@@ -1,16 +1,32 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useState } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { AuthProvider } from './auth/AuthContext'
 import {
   confirmPasswordReset,
   formatApiError,
+  getCounties,
+  getInfrastructureCategories,
+  getSubCounties,
+  getWards,
   registerCitizen,
   requestPasswordReset,
+  submitInfrastructureReport,
+} from './auth/api'
+import type {
+  CountyOption,
+  CreatedInfrastructureReport,
+  InfrastructureCategory,
+  SubCountyOption,
+  WardOption,
 } from './auth/api'
 import { useAuth } from './auth/useAuth'
 import './App.css'
+
+const MAX_REPORT_IMAGES = 5
+const MAX_REPORT_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
+const REPORT_IMAGE_FORMATS = ['image/jpeg', 'image/png', 'image/webp']
 
 function Brand() {
   return (
@@ -190,15 +206,442 @@ function SimplePage({ title, description }: { title: string; description: string
   )
 }
 
+function InfrastructurePage() {
+  return (
+    <Layout>
+      <section className="module-hero">
+        <div className="container narrow">
+          <p className="eyebrow">JENGAJAMII PLATFORM</p>
+          <h1>Infrastructure Watch</h1>
+          <p>Document damaged or neglected public infrastructure and follow approved reports as they progress.</p>
+          <Link className="button button-orange report-landing-cta" to="/infrastructure/report">
+            Submit a report
+          </Link>
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
+interface InfrastructureReportForm {
+  category: string
+  county: string
+  subcounty: string
+  ward: string
+  location_detail: string
+  title: string
+  description: string
+  latitude: string
+  longitude: string
+}
+
+function emptyInfrastructureReportForm(): InfrastructureReportForm {
+  return {
+    category: '',
+    county: '',
+    subcounty: '',
+    ward: '',
+    location_detail: '',
+    title: '',
+    description: '',
+    latitude: '',
+    longitude: '',
+  }
+}
+
+function InfrastructureReportPage() {
+  const [categories, setCategories] = useState<InfrastructureCategory[]>([])
+  const [counties, setCounties] = useState<CountyOption[]>([])
+  const [subcounties, setSubcounties] = useState<SubCountyOption[]>([])
+  const [wards, setWards] = useState<WardOption[]>([])
+  const [form, setForm] = useState(emptyInfrastructureReportForm)
+  const [images, setImages] = useState<File[]>([])
+  const [createdReport, setCreatedReport] = useState<CreatedInfrastructureReport | null>(null)
+  const [referenceError, setReferenceError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loadingReferences, setLoadingReferences] = useState(true)
+  const [loadingSubcounties, setLoadingSubcounties] = useState(false)
+  const [loadingWards, setLoadingWards] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadReferenceData() {
+      try {
+        const [loadedCategories, loadedCounties] = await Promise.all([
+          getInfrastructureCategories(),
+          getCounties(),
+        ])
+        if (active) {
+          setCategories(loadedCategories)
+          setCounties(loadedCounties)
+        }
+      } catch (reason) {
+        if (active) setReferenceError(formatApiError(reason))
+      } finally {
+        if (active) setLoadingReferences(false)
+      }
+    }
+
+    void loadReferenceData()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!form.county) return
+
+    let active = true
+    getSubCounties(Number(form.county))
+      .then((items) => {
+        if (active) setSubcounties(items)
+      })
+      .catch((reason: unknown) => {
+        if (active) setReferenceError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoadingSubcounties(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [form.county])
+
+  useEffect(() => {
+    if (!form.subcounty) return
+
+    let active = true
+    getWards(Number(form.subcounty))
+      .then((items) => {
+        if (active) setWards(items)
+      })
+      .catch((reason: unknown) => {
+        if (active) setReferenceError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoadingWards(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [form.subcounty])
+
+  function updateField(field: keyof InfrastructureReportForm, value: string) {
+    setForm((current) => ({ ...current, [field]: value }))
+  }
+
+  function handleCountyChange(event: ChangeEvent<HTMLSelectElement>) {
+    const countyId = event.currentTarget.value
+    setLoadingSubcounties(Boolean(countyId))
+    setLoadingWards(false)
+    setReferenceError(null)
+    setForm((current) => ({
+      ...current,
+      county: countyId,
+      subcounty: '',
+      ward: '',
+    }))
+    setSubcounties([])
+    setWards([])
+  }
+
+  function handleSubCountyChange(event: ChangeEvent<HTMLSelectElement>) {
+    const subcountyId = event.currentTarget.value
+    setLoadingWards(Boolean(subcountyId))
+    setReferenceError(null)
+    setForm((current) => ({
+      ...current,
+      subcounty: subcountyId,
+      ward: '',
+    }))
+    setWards([])
+  }
+
+  function handleImageSelection(event: ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(event.currentTarget.files ?? [])
+    event.currentTarget.value = ''
+    setError(null)
+
+    if (images.length + selected.length > MAX_REPORT_IMAGES) {
+      setError(`You can attach up to ${MAX_REPORT_IMAGES} images to a report.`)
+      return
+    }
+    if (selected.some((file) => file.size > MAX_REPORT_IMAGE_SIZE_BYTES)) {
+      setError('Each image must be no larger than 5 MiB.')
+      return
+    }
+    if (selected.some((file) => file.type && !REPORT_IMAGE_FORMATS.includes(file.type))) {
+      setError('Choose JPEG, PNG, or WebP images.')
+      return
+    }
+
+    setImages((current) => [...current, ...selected])
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+
+    if (form.county && !form.ward) {
+      setError('Choose a ward to submit the selected administrative location, or clear the location selections.')
+      return
+    }
+    if (Boolean(form.latitude) !== Boolean(form.longitude)) {
+      setError('Enter both latitude and longitude, or leave both blank.')
+      return
+    }
+    if (!form.ward && !form.location_detail.trim() && !form.latitude) {
+      setError('Provide a ward, a nearby landmark, or coordinates.')
+      return
+    }
+
+    setSubmitting(true)
+    const data = new FormData()
+    data.set('category', form.category)
+    data.set('title', form.title.trim())
+    data.set('description', form.description.trim())
+    if (form.ward) data.set('ward', form.ward)
+    if (form.location_detail.trim()) data.set('location_detail', form.location_detail.trim())
+    if (form.latitude) {
+      data.set('latitude', form.latitude)
+      data.set('longitude', form.longitude)
+    }
+    images.forEach((image) => data.append('images', image))
+
+    try {
+      setCreatedReport(await submitInfrastructureReport(data))
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function startAnotherReport() {
+    setCreatedReport(null)
+    setForm(emptyInfrastructureReportForm())
+    setImages([])
+    setError(null)
+    setLoadingSubcounties(false)
+    setLoadingWards(false)
+  }
+
+  return (
+    <Layout>
+      <section className="report-section">
+        <div className="container">
+          <div className="report-card auth-card auth-card-wide">
+            <p className="eyebrow">INFRASTRUCTURE WATCH</p>
+            <h1>Report an issue</h1>
+            <p className="auth-intro">
+              Describe the infrastructure concern and where it is happening. Your report will be reviewed before it is made public.
+            </p>
+            {referenceError && <p className="form-error" role="alert">{referenceError}</p>}
+            {createdReport ? (
+              <div className="report-success" role="status">
+                <h2>Report submitted</h2>
+                <p>Your report has been received and is awaiting review.</p>
+                <p className="report-reference">Reference: <strong>{createdReport.reference}</strong></p>
+                <button className="button button-outline" type="button" onClick={startAnotherReport}>
+                  Submit another report
+                </button>
+              </div>
+            ) : (
+              <>
+                {!loadingReferences && categories.length === 0 && (
+                  <p className="report-notice" role="status">
+                    Report categories have not been configured yet. Please try again later or contact an administrator.
+                  </p>
+                )}
+                {!loadingReferences && counties.length === 0 && (
+                  <p className="report-notice" role="status">
+                    Ward selections are unavailable until administrative location data is loaded. You can still add a landmark or coordinates.
+                  </p>
+                )}
+                {error && <p className="form-error" role="alert">{error}</p>}
+                <form className="report-form" onSubmit={handleSubmit}>
+                  <label>
+                    Report category
+                    <select
+                      required
+                      value={form.category}
+                      disabled={loadingReferences || categories.length === 0 || submitting}
+                      onChange={(event) => updateField('category', event.target.value)}
+                    >
+                      <option value="">Select a category</option>
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.id}>{category.name}</option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <div className="report-location-grid">
+                    <label>
+                      County <span className="optional-label">(optional)</span>
+                      <select
+                        value={form.county}
+                        disabled={loadingReferences || counties.length === 0 || submitting}
+                        onChange={handleCountyChange}
+                      >
+                        <option value="">Select a county</option>
+                        {counties.map((county) => (
+                          <option key={county.id} value={county.id}>{county.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Sub-county <span className="optional-label">(optional)</span>
+                      <select
+                        value={form.subcounty}
+                        disabled={!form.county || loadingSubcounties || submitting}
+                        onChange={handleSubCountyChange}
+                      >
+                        <option value="">Select a sub-county</option>
+                        {subcounties.map((subcounty) => (
+                          <option key={subcounty.id} value={subcounty.id}>{subcounty.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Ward <span className="optional-label">(optional)</span>
+                      <select
+                        value={form.ward}
+                        disabled={!form.subcounty || loadingWards || submitting}
+                        onChange={(event) => updateField('ward', event.target.value)}
+                      >
+                        <option value="">Select a ward</option>
+                        {wards.map((ward) => (
+                          <option key={ward.id} value={ward.id}>{ward.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  <label>
+                    Nearby landmark or location details <span className="optional-label">(optional)</span>
+                    <input
+                      maxLength={255}
+                      value={form.location_detail}
+                      onChange={(event) => updateField('location_detail', event.target.value)}
+                    />
+                  </label>
+
+                  <div className="report-grid">
+                    <label>
+                      Latitude <span className="optional-label">(optional)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        min="-90"
+                        max="90"
+                        value={form.latitude}
+                        onChange={(event) => updateField('latitude', event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Longitude <span className="optional-label">(optional)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        min="-180"
+                        max="180"
+                        value={form.longitude}
+                        onChange={(event) => updateField('longitude', event.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  <label>
+                    Report title
+                    <input
+                      required
+                      maxLength={160}
+                      value={form.title}
+                      onChange={(event) => updateField('title', event.target.value)}
+                    />
+                  </label>
+
+                  <label>
+                    What is the issue?
+                    <textarea
+                      required
+                      rows={5}
+                      value={form.description}
+                      onChange={(event) => updateField('description', event.target.value)}
+                    />
+                  </label>
+
+                  <label>
+                    Photos <span className="optional-label">(optional, up to 5; 5 MiB each)</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      onChange={handleImageSelection}
+                    />
+                  </label>
+                  <p className="report-metadata-note">
+                    Uploaded photos retain embedded metadata, including GPS/EXIF information. Avoid attaching images with details you do not want associated with this report.
+                  </p>
+                  {images.length > 0 && (
+                    <ul className="report-image-list" aria-label="Selected photos">
+                      {images.map((image, index) => (
+                        <li key={`${image.name}-${image.lastModified}-${index}`}>
+                          <span>{image.name} ({(image.size / 1024 / 1024).toFixed(2)} MiB)</span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${image.name}`}
+                            onClick={() => setImages((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <button
+                    className="button button-orange"
+                    type="submit"
+                    disabled={loadingReferences || categories.length === 0 || submitting}
+                  >
+                    {submitting ? 'Submitting report…' : 'Submit report'}
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
+function ProtectedReportRoute() {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return <Layout><div className="container loading-state" role="status">Loading your account…</div></Layout>
+  }
+  if (!user) return <Navigate to="/login?next=%2Finfrastructure%2Freport" replace />
+  return <InfrastructureReportPage />
+}
+
 function LoginPage() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const returnPath = searchParams.get('next') === '/infrastructure/report'
+    ? '/infrastructure/report'
+    : '/dashboard'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  if (user) return <Navigate to="/dashboard" replace />
+  if (user) return <Navigate to={returnPath} replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -206,7 +649,7 @@ function LoginPage() {
     setSubmitting(true)
     try {
       await login(email.trim(), password)
-      navigate('/dashboard')
+      navigate(returnPath)
     } catch (reason) {
       setError(formatApiError(reason))
     } finally {
@@ -648,14 +1091,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
-      <Route
-        path="/infrastructure"
-        element={<ModulePage title="Infrastructure Watch" description="Document damaged or neglected public infrastructure and follow approved reports as they progress." />}
-      />
-      <Route
-        path="/infrastructure/report"
-        element={<SimplePage title="Report an issue" description="Report submission will be available when Infrastructure Watch is implemented." />}
-      />
+      <Route path="/infrastructure" element={<InfrastructurePage />} />
+      <Route path="/infrastructure/report" element={<ProtectedReportRoute />} />
       <Route
         path="/aid"
         element={<ModulePage title="Community Aid" description="Explore assistance campaigns submitted by verified organisations in the JengaJamii community." />}

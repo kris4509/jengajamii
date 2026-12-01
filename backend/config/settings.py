@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'accounts',
     'infrastructure',
+    'django_cleanup.apps.CleanupConfig',
 ]
 
 MIDDLEWARE = [

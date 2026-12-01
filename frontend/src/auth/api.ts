@@ -13,6 +13,39 @@ export interface ProfileInput {
   phone_number: string
 }
 
+export interface InfrastructureCategory {
+  id: number
+  name: string
+  description: string
+}
+
+export interface CountyOption {
+  id: number
+  code: string
+  name: string
+}
+
+export interface SubCountyOption {
+  id: number
+  name: string
+}
+
+export interface WardOption {
+  id: number
+  name: string
+}
+
+export interface CreatedInfrastructureReport {
+  id: number
+  reference: string
+  category: number
+  category_name: string
+  ward: number | null
+  ward_name: string | null
+  status: string
+  is_public: boolean
+}
+
 interface ApiErrorBody {
   detail?: string
   [key: string]: unknown
@@ -24,7 +57,8 @@ interface RequestOptions {
 }
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '')
-const authUrl = `${apiBaseUrl}/v1/auth`
+const apiUrl = `${apiBaseUrl}/v1`
+const authUrl = `${apiUrl}/auth`
 let csrfToken: string | null = null
 
 export class ApiError extends Error {
@@ -75,36 +109,46 @@ export async function refreshCsrfToken(): Promise<void> {
   csrfToken = body.csrfToken
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function request<T>(
+  baseUrl: string,
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const method = options.method ?? 'GET'
   const headers = new Headers({ Accept: 'application/json' })
   const isUnsafeMethod = !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method.toUpperCase())
 
-  if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+  let body: BodyInit | undefined
+  if (options.body instanceof FormData) {
+    body = options.body
+  } else if (options.body !== undefined) {
+    headers.set('Content-Type', 'application/json')
+    body = JSON.stringify(options.body)
+  }
   if (isUnsafeMethod) {
     if (!csrfToken) await refreshCsrfToken()
     if (!csrfToken) throw new Error('A CSRF token is required for this request.')
     headers.set('X-CSRFToken', csrfToken)
   }
 
-  const response = await fetch(`${authUrl}/${path}`, {
+  const response = await fetch(`${baseUrl}/${path}`, {
     method,
     credentials: 'include',
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body,
   })
-  const body = await readResponse(response)
+  const responseBody = await readResponse(response)
   if (!response.ok) {
     const errorBody = response.headers.get('content-type')?.includes('application/json')
-      ? body
+      ? responseBody
       : response.statusText
     throw new ApiError(response.status, errorBody)
   }
-  return body as T
+  return responseBody as T
 }
 
 export async function signIn(email: string, password: string): Promise<AuthUser> {
-  const user = await request<AuthUser>('login/', {
+  const user = await request<AuthUser>(authUrl, 'login/', {
     method: 'POST',
     body: { email, password },
   })
@@ -120,23 +164,23 @@ export function registerCitizen(input: {
   password: string
   password_confirm: string
 }): Promise<AuthUser> {
-  return request<AuthUser>('register/', { method: 'POST', body: input })
+  return request<AuthUser>(authUrl, 'register/', { method: 'POST', body: input })
 }
 
 export function getCurrentUser(): Promise<AuthUser> {
-  return request<AuthUser>('me/')
+  return request<AuthUser>(authUrl, 'me/')
 }
 
 export function updateProfile(input: ProfileInput): Promise<AuthUser> {
-  return request<AuthUser>('me/', { method: 'PATCH', body: input })
+  return request<AuthUser>(authUrl, 'me/', { method: 'PATCH', body: input })
 }
 
 export function signOut(): Promise<void> {
-  return request<void>('logout/', { method: 'POST' })
+  return request<void>(authUrl, 'logout/', { method: 'POST' })
 }
 
 export function requestPasswordReset(email: string): Promise<{ detail: string }> {
-  return request<{ detail: string }>('password-reset/', {
+  return request<{ detail: string }>(authUrl, 'password-reset/', {
     method: 'POST',
     body: { email },
   })
@@ -148,9 +192,32 @@ export function confirmPasswordReset(input: {
   password: string
   password_confirm: string
 }): Promise<{ detail: string }> {
-  return request<{ detail: string }>('password-reset/confirm/', {
+  return request<{ detail: string }>(authUrl, 'password-reset/confirm/', {
     method: 'POST',
     body: input,
+  })
+}
+
+export function getInfrastructureCategories(): Promise<InfrastructureCategory[]> {
+  return request<InfrastructureCategory[]>(apiUrl, 'infrastructure/categories/')
+}
+
+export function getCounties(): Promise<CountyOption[]> {
+  return request<CountyOption[]>(apiUrl, 'infrastructure/counties/')
+}
+
+export function getSubCounties(countyId: number): Promise<SubCountyOption[]> {
+  return request<SubCountyOption[]>(apiUrl, `infrastructure/counties/${countyId}/subcounties/`)
+}
+
+export function getWards(subcountyId: number): Promise<WardOption[]> {
+  return request<WardOption[]>(apiUrl, `infrastructure/subcounties/${subcountyId}/wards/`)
+}
+
+export function submitInfrastructureReport(formData: FormData): Promise<CreatedInfrastructureReport> {
+  return request<CreatedInfrastructureReport>(apiUrl, 'infrastructure/reports/', {
+    method: 'POST',
+    body: formData,
   })
 }
 
