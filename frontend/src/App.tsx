@@ -6,21 +6,27 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { AuthProvider } from './auth/AuthContext'
 import {
+  createOrganisationApplication,
   confirmPasswordReset,
   formatApiError,
   getCitizenInfrastructureReports,
   getCounties,
   getInfrastructureCategories,
   getInfrastructureModerationReports,
+  getOrganisationApplication,
+  getOrganisationReviewQueue,
   getPublicInfrastructureReport,
   getPublicInfrastructureReports,
+  getVerifiedOrganisations,
   getSubCounties,
   getWards,
   publishInfrastructureReport,
   registerCitizen,
+  reviewOrganisationApplication,
   requestPasswordReset,
   submitInfrastructureReport,
   transitionInfrastructureReportStatus,
+  updateOrganisationApplication,
 } from './auth/api'
 import type {
   CitizenInfrastructureReport,
@@ -30,6 +36,10 @@ import type {
   InfrastructureReportFilters,
   InfrastructureReportStatus,
   InfrastructureCategory,
+  OrganisationApplication,
+  OrganisationApplicationInput,
+  OrganisationReviewApplication,
+  PublicOrganisation,
   PublicInfrastructureReport,
   SubCountyOption,
   WardOption,
@@ -189,20 +199,6 @@ function CommunityVisual() {
         </div>
       </div>
     </div>
-  )
-}
-
-function ModulePage({ title, description }: { title: string; description: string }) {
-  return (
-    <Layout>
-      <section className="module-hero">
-        <div className="container narrow">
-          <p className="eyebrow">JENGAJAMII PLATFORM</p>
-          <h1>{title}</h1>
-          <p>{description}</p>
-        </div>
-      </section>
-    </Layout>
   )
 }
 
@@ -1459,6 +1455,10 @@ function AccountDashboard() {
             <div><dt>Account type</dt><dd>{user.role.replace('_', ' ')}</dd></div>
             {user.phone_number && <div><dt>Phone</dt><dd>{user.phone_number}</dd></div>}
           </dl>
+          {(user.role === 'citizen' || user.role === 'organisation') && (
+            <OrganisationApplicationPanel />
+          )}
+          {user.role === 'administrator' && <OrganisationReviewPanel />}
           <section className="citizen-reports" aria-labelledby="citizen-reports-title">
             <div className="citizen-reports-heading">
               <h2 id="citizen-reports-title">My infrastructure reports</h2>
@@ -1523,6 +1523,434 @@ function AccountDashboard() {
           <button className="button button-outline" type="button" onClick={() => void handleSignOut()} disabled={submitting}>
             {submitting ? 'Signing out…' : 'Sign out'}
           </button>
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
+function emptyOrganisationApplication(): OrganisationApplicationInput {
+  return {
+    name: '',
+    registration_number: '',
+    description: '',
+    contact_email: '',
+    contact_phone: '',
+    website: '',
+    county: null,
+  }
+}
+
+function OrganisationApplicationPanel() {
+  const { user } = useAuth()
+  const [application, setApplication] = useState<OrganisationApplication | null>(null)
+  const [counties, setCounties] = useState<CountyOption[]>([])
+  const [form, setForm] = useState<OrganisationApplicationInput>(emptyOrganisationApplication)
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    Promise.all([getOrganisationApplication(), getCounties()])
+      .then(([result, availableCounties]) => {
+        if (!active) return
+        setApplication(result.application)
+        setCounties(availableCounties)
+        if (result.application) {
+          setForm({
+            name: result.application.name,
+            registration_number: result.application.registration_number,
+            description: result.application.description,
+            contact_email: result.application.contact_email,
+            contact_phone: result.application.contact_phone,
+            website: result.application.website,
+            county: result.application.county,
+          })
+        }
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (!user || (user.role !== 'citizen' && user.role !== 'organisation')) return null
+
+  function updateField<K extends keyof OrganisationApplicationInput>(
+    field: K,
+    value: OrganisationApplicationInput[K],
+  ) {
+    setForm((current) => ({ ...current, [field]: value }))
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    setSaved(false)
+    setSubmitting(true)
+    try {
+      const updatedApplication = application
+        ? await updateOrganisationApplication(form)
+        : await createOrganisationApplication(form)
+      setApplication(updatedApplication)
+      setForm({
+        name: updatedApplication.name,
+        registration_number: updatedApplication.registration_number,
+        description: updatedApplication.description,
+        contact_email: updatedApplication.contact_email,
+        contact_phone: updatedApplication.contact_phone,
+        website: updatedApplication.website,
+        county: updatedApplication.county,
+      })
+      setSaved(true)
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const profileIsReadOnly = application?.status === 'verified' || user.role === 'organisation'
+
+  return (
+    <section className="organisation-panel" aria-labelledby="organisation-panel-title">
+      <div className="organisation-panel-heading">
+        <div>
+          <h2 id="organisation-panel-title">
+            {profileIsReadOnly ? 'Verified organisation profile' : 'Organisation verification'}
+          </h2>
+          <p>
+            {profileIsReadOnly
+              ? 'Your verified profile is publicly listed on the Community Aid page.'
+              : 'Apply using your citizen account. An administrator reviews each application before your profile is published.'}
+          </p>
+        </div>
+        {application && (
+          <span className={`report-status-badge report-status-${application.status}`}>
+            {application.status === 'pending'
+              ? 'Pending review'
+              : application.status === 'verified'
+                ? 'Verified'
+                : 'Changes requested'}
+          </span>
+        )}
+      </div>
+      {loading && <p className="report-loading" role="status">Loading your application…</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {saved && <p className="profile-saved" role="status">Organisation application saved.</p>}
+      {application?.status === 'rejected' && application.review_note && (
+        <p className="organisation-review-note">
+          <strong>Administrator feedback:</strong> {application.review_note}
+        </p>
+      )}
+      {profileIsReadOnly && application && (
+        <dl className="account-details organisation-details">
+          <div><dt>Organisation</dt><dd>{application.name}</dd></div>
+          <div><dt>Description</dt><dd>{application.description}</dd></div>
+          {application.registration_number && (
+            <div><dt>Registration</dt><dd>{application.registration_number}</dd></div>
+          )}
+          <div><dt>Contact email</dt><dd>{application.contact_email}</dd></div>
+          <div><dt>Contact phone</dt><dd>{application.contact_phone}</dd></div>
+          {application.website && (
+            <div><dt>Website</dt><dd><a href={application.website}>{application.website}</a></dd></div>
+          )}
+          {application.county_name && <div><dt>County</dt><dd>{application.county_name}</dd></div>}
+        </dl>
+      )}
+      {profileIsReadOnly && !application && !loading && (
+        <p className="form-error" role="alert">
+          No verified organisation profile is linked to this account. Contact an administrator for help.
+        </p>
+      )}
+      {!profileIsReadOnly && !loading && !error && (
+        <form className="organisation-form" onSubmit={handleSubmit}>
+          <label>
+            Organisation name
+            <input
+              maxLength={180}
+              required
+              value={form.name}
+              onChange={(event) => updateField('name', event.target.value)}
+            />
+          </label>
+          <div className="form-row">
+            <label>
+              Registration number <span className="optional-label">(optional)</span>
+              <input
+                maxLength={100}
+                value={form.registration_number}
+                onChange={(event) => updateField('registration_number', event.target.value)}
+              />
+            </label>
+            <label>
+              County <span className="optional-label">(optional)</span>
+              <select
+                value={form.county?.toString() ?? ''}
+                onChange={(event) => updateField('county', event.target.value ? Number(event.target.value) : null)}
+              >
+                <option value="">Select a county</option>
+                {counties.map((county) => (
+                  <option key={county.id} value={county.id}>{county.name}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label>
+            Organisation description
+            <textarea
+              required
+              rows={4}
+              value={form.description}
+              onChange={(event) => updateField('description', event.target.value)}
+            />
+          </label>
+          <div className="form-row">
+            <label>
+              Contact email
+              <input
+                type="email"
+                autoComplete="email"
+                required
+                value={form.contact_email}
+                onChange={(event) => updateField('contact_email', event.target.value)}
+              />
+            </label>
+            <label>
+              Contact phone
+              <input
+                type="tel"
+                autoComplete="tel"
+                required
+                value={form.contact_phone}
+                onChange={(event) => updateField('contact_phone', event.target.value)}
+              />
+            </label>
+          </div>
+          <label>
+            Website <span className="optional-label">(optional)</span>
+            <input
+              type="url"
+              value={form.website}
+              onChange={(event) => updateField('website', event.target.value)}
+            />
+          </label>
+          <button className="button button-orange" type="submit" disabled={submitting}>
+            {submitting
+              ? 'Saving application…'
+              : application?.status === 'rejected'
+                ? 'Resubmit application'
+                : application
+                  ? 'Save application'
+                  : 'Submit for verification'}
+          </button>
+        </form>
+      )}
+    </section>
+  )
+}
+
+function OrganisationReviewPanel() {
+  const [applications, setApplications] = useState<OrganisationReviewApplication[]>([])
+  const [reviewNotes, setReviewNotes] = useState<Record<number, string>>({})
+  const [loading, setLoading] = useState(true)
+  const [updatingId, setUpdatingId] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getOrganisationReviewQueue()
+      .then((loadedApplications) => {
+        if (active) setApplications(loadedApplications)
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function decide(applicationId: number, decision: 'verified' | 'rejected') {
+    const reviewNote = reviewNotes[applicationId]?.trim() ?? ''
+    if (decision === 'rejected' && !reviewNote) {
+      setError('Add a reason before rejecting an application.')
+      return
+    }
+    setError(null)
+    setUpdatingId(applicationId)
+    try {
+      await reviewOrganisationApplication(applicationId, decision, reviewNote)
+      setApplications((current) => current.filter((application) => application.id !== applicationId))
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  return (
+    <section className="organisation-review-panel" aria-labelledby="organisation-review-title">
+      <div className="organisation-panel-heading">
+        <div>
+          <h2 id="organisation-review-title">Organisation applications</h2>
+          <p>Verify eligible organisations or return applications with a clear reason.</p>
+        </div>
+        {!loading && !error && <span>{applications.length} pending</span>}
+      </div>
+      {loading && <p className="report-loading" role="status">Loading applications…</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {!loading && !error && applications.length === 0 && (
+        <div className="report-empty-state" role="status">
+          <h3>No organisation applications to review</h3>
+          <p>New citizen applications will appear here.</p>
+        </div>
+      )}
+      {applications.length > 0 && (
+        <ul className="organisation-review-list">
+          {applications.map((application) => (
+            <li key={application.id}>
+              <article className="organisation-review-card">
+                <div className="organisation-panel-heading">
+                  <div>
+                    <p className="eyebrow">{application.applicant_email}</p>
+                    <h3>{application.name}</h3>
+                  </div>
+                  {application.county_name && <span>{application.county_name}</span>}
+                </div>
+                <p className="citizen-report-description">{application.description}</p>
+                <dl className="citizen-report-meta">
+                  {application.registration_number && (
+                    <div><dt>Registration</dt><dd>{application.registration_number}</dd></div>
+                  )}
+                  <div><dt>Contact</dt><dd>{application.contact_email} · {application.contact_phone}</dd></div>
+                  {application.website && <div><dt>Website</dt><dd>{application.website}</dd></div>}
+                </dl>
+                <div className="organisation-review-actions">
+                  <label>
+                    Review note <span className="optional-label">(required to reject)</span>
+                    <textarea
+                      rows={3}
+                      value={reviewNotes[application.id] ?? ''}
+                      onChange={(event) => setReviewNotes((current) => ({
+                        ...current,
+                        [application.id]: event.target.value,
+                      }))}
+                    />
+                  </label>
+                  <div className="moderation-action-buttons">
+                    <button
+                      className="button button-orange"
+                      type="button"
+                      disabled={updatingId !== null}
+                      onClick={() => void decide(application.id, 'verified')}
+                    >
+                      {updatingId === application.id ? 'Saving…' : 'Verify organisation'}
+                    </button>
+                    <button
+                      className="button button-outline"
+                      type="button"
+                      disabled={updatingId !== null}
+                      onClick={() => void decide(application.id, 'rejected')}
+                    >
+                      {updatingId === application.id ? 'Saving…' : 'Request changes'}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function CommunityAidPage() {
+  const [organisations, setOrganisations] = useState<PublicOrganisation[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getVerifiedOrganisations()
+      .then((loadedOrganisations) => {
+        if (active) setOrganisations(loadedOrganisations)
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return (
+    <Layout>
+      <section className="module-hero">
+        <div className="container narrow">
+          <p className="eyebrow">JENGAJAMII COMMUNITY AID</p>
+          <h1>Verified organisations</h1>
+          <p>
+            Meet community organisations whose profiles have been reviewed by JengaJamii
+            administrators. Campaigns and contributions will be added in a later phase.
+          </p>
+        </div>
+      </section>
+      <section className="organisation-public-section" aria-labelledby="verified-organisations-title">
+        <div className="container">
+          <div className="organisation-panel-heading">
+            <div>
+              <h2 id="verified-organisations-title">Community organisations</h2>
+              <p>Only profiles approved by an administrator are shown here.</p>
+            </div>
+          </div>
+          {loading && <p className="report-loading" role="status">Loading verified organisations…</p>}
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {!loading && !error && organisations.length === 0 && (
+            <div className="report-empty-state" role="status">
+              <h3>No verified organisations yet</h3>
+              <p>Approved organisation profiles will appear here.</p>
+              <Link className="button button-orange" to="/login">Sign in to apply</Link>
+            </div>
+          )}
+          {organisations.length > 0 && (
+            <ul className="organisation-public-list">
+              {organisations.map((organisation) => (
+                <li key={organisation.id}>
+                  <article className="organisation-public-card">
+                    <span className="report-status-badge report-status-verified">Verified</span>
+                    <h3>{organisation.name}</h3>
+                    {organisation.county_name && (
+                      <p className="organisation-public-county">{organisation.county_name}</p>
+                    )}
+                    <p>{organisation.description}</p>
+                    {organisation.website && (
+                      <a href={organisation.website} target="_blank" rel="noreferrer">
+                        Visit organisation website
+                      </a>
+                    )}
+                  </article>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
     </Layout>
@@ -1730,7 +2158,7 @@ function AppRoutes() {
       />
       <Route
         path="/aid"
-        element={<ModulePage title="Community Aid" description="Explore assistance campaigns submitted by verified organisations in the JengaJamii community." />}
+        element={<CommunityAidPage />}
       />
       <Route
         path="/about"

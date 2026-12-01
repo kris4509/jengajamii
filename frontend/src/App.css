@@ -1247,6 +1247,171 @@
   cursor: pointer;
 }
 
+.organisation-panel,
+.organisation-review-panel {
+  margin: 36px 0;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.organisation-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.organisation-panel-heading h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 22px;
+}
+
+.organisation-panel-heading h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 19px;
+}
+
+.organisation-panel-heading p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.organisation-panel-heading > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.organisation-form,
+.organisation-review-actions {
+  display: grid;
+  gap: 16px;
+}
+
+.organisation-form label,
+.organisation-review-actions label {
+  display: grid;
+  gap: 7px;
+  color: #34475c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.organisation-form input,
+.organisation-form select,
+.organisation-form textarea,
+.organisation-review-actions textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cbd6df;
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+
+.organisation-form textarea,
+.organisation-review-actions textarea {
+  resize: vertical;
+}
+
+.organisation-form input:focus,
+.organisation-form select:focus,
+.organisation-form textarea:focus,
+.organisation-review-actions textarea:focus {
+  outline: 3px solid rgba(19, 169, 154, 0.18);
+  border-color: var(--teal);
+}
+
+.organisation-review-note {
+  padding: 12px 14px;
+  border-left: 3px solid #c17a25;
+  background: #fff8ed;
+  color: #69430a;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.organisation-details {
+  margin-top: 18px;
+}
+
+.organisation-review-list,
+.organisation-public-list {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.organisation-review-card,
+.organisation-public-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #fbfcfd;
+}
+
+.organisation-review-card .eyebrow {
+  margin-bottom: 6px;
+}
+
+.organisation-review-actions {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.organisation-public-section {
+  padding: 56px 20px 72px;
+  background: var(--surface);
+}
+
+.organisation-public-section > .container {
+  max-width: 1000px;
+}
+
+.organisation-public-list {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  margin-top: 24px;
+}
+
+.organisation-public-card {
+  height: 100%;
+  background: var(--white);
+}
+
+.organisation-public-card h3 {
+  margin: 14px 0 6px;
+  color: var(--navy);
+  font-size: 20px;
+}
+
+.organisation-public-card p {
+  color: #435367;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.organisation-public-card .organisation-public-county {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.organisation-public-card a,
+.organisation-details a {
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 800;
+}
+
 .citizen-reports {
   margin: 32px 0;
 }

@@ -106,6 +106,39 @@ export interface InfrastructureReportFilters {
   ward?: string
 }
 
+export type OrganisationApplicationStatus = 'pending' | 'verified' | 'rejected'
+
+export interface OrganisationApplicationInput {
+  name: string
+  registration_number: string
+  description: string
+  contact_email: string
+  contact_phone: string
+  website: string
+  county: number | null
+}
+
+export interface OrganisationApplication extends OrganisationApplicationInput {
+  id: number
+  county_name: string | null
+  status: OrganisationApplicationStatus
+  review_note: string
+  submitted_at: string
+  reviewed_at: string | null
+}
+
+export interface OrganisationReviewApplication extends OrganisationApplication {
+  applicant_email: string
+}
+
+export interface PublicOrganisation {
+  id: number
+  name: string
+  description: string
+  website: string
+  county_name: string | null
+}
+
 interface ApiErrorBody {
   detail?: string
   [key: string]: unknown
@@ -119,6 +152,7 @@ interface RequestOptions {
 const apiBaseUrl = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '')
 const apiUrl = `${apiBaseUrl}/v1`
 const authUrl = `${apiUrl}/auth`
+const organisationsUrl = `${apiUrl}/organisations`
 let csrfToken: string | null = null
 
 export class ApiError extends Error {
@@ -334,6 +368,56 @@ export function submitInfrastructureReport(formData: FormData): Promise<CreatedI
     method: 'POST',
     body: formData,
   })
+}
+
+export function getOrganisationApplication(): Promise<{
+  application: OrganisationApplication | null
+}> {
+  return request<{ application: OrganisationApplication | null }>(
+    organisationsUrl,
+    'application/',
+  )
+}
+
+export function createOrganisationApplication(
+  input: OrganisationApplicationInput,
+): Promise<OrganisationApplication> {
+  return request<OrganisationApplication>(organisationsUrl, 'application/', {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function updateOrganisationApplication(
+  input: OrganisationApplicationInput,
+): Promise<OrganisationApplication> {
+  return request<OrganisationApplication>(organisationsUrl, 'application/', {
+    method: 'PATCH',
+    body: input,
+  })
+}
+
+export function getOrganisationReviewQueue(): Promise<OrganisationReviewApplication[]> {
+  return request<OrganisationReviewApplication[]>(organisationsUrl, 'applications/')
+}
+
+export function reviewOrganisationApplication(
+  profileId: number,
+  decision: 'verified' | 'rejected',
+  reviewNote: string,
+): Promise<OrganisationReviewApplication> {
+  return request<OrganisationReviewApplication>(
+    organisationsUrl,
+    `applications/${profileId}/review/`,
+    {
+      method: 'PATCH',
+      body: { status: decision, review_note: reviewNote },
+    },
+  )
+}
+
+export function getVerifiedOrganisations(): Promise<PublicOrganisation[]> {
+  return request<PublicOrganisation[]>(organisationsUrl, '')
 }
 
 export function formatApiError(error: unknown): string {

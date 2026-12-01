@@ -17,11 +17,12 @@ JengaJamii is an independent community platform for infrastructure reporting and
 - `backend/config/` - Django settings and URL routing
 - `backend/accounts/` - Custom user model, auth serializers/views and tests
 - `backend/infrastructure/` - Infrastructure categories, locations, reports and status history
+- `backend/organisations/` - Organisation applications, administrator review and verified public profiles
 - `docs/` - Architecture, decisions, status, plan and handoff
 
 ## 4. Current implementation status
 
-Phase 3 citizen account workflows are complete for registration, session authentication, password recovery and profile editing. Phase 4 Infrastructure Watch models, authenticated report submission, public approved-report browsing, the owner-only citizen report dashboard and moderation/publication controls are implemented. Some Phase 2 public data pages remain incomplete.
+Phase 3 citizen account workflows and Phase 4 Infrastructure Watch are complete. Phase 5 organisation applications, administrator verification and verified-only public profiles are implemented. Campaigns and some Phase 2 public data pages remain incomplete.
 
 ## 5. Completed features
 
@@ -32,14 +33,15 @@ Only field verifiers and administrators can transition report status; each allow
 Public report search, filtering, details and map markers only include explicitly published reports; public responses do not include reporter details or image URLs.
 Authenticated citizens can view only their own reports, including private submissions and status history; the dashboard response omits reporter details and image URLs.
 Field verifiers and administrators can apply the defined status transitions. Only administrators can publish verified, referred or resolved reports.
+Citizens can submit one organisation application and edit pending applications. Rejected applications require administrator feedback and can be edited and resubmitted. Approval promotes the applicant to the organisation role. Only verified profiles appear on the Community Aid page; public serializers omit private contact, registration and review data.
 
 ## 6. Incomplete features
 
-Organisation onboarding and verification, campaigns and contributions remain incomplete.
+Campaign creation and approval, contributions, transparency and AI features remain incomplete.
 
 ## 7. Current task
 
-Implement organisation profiles and their verification workflow.
+Implement campaign creation and approval for verified organisations.
 
 ## 8. Known bugs
 
@@ -85,4 +87,4 @@ Use the `.env.example` files. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for pa
 
 ## 15. Exact next task
 
-Implement and test organisation profiles and their verification workflow.
+Implement and test campaign creation and approval for verified organisations.

@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'accounts',
     'infrastructure',
+    'organisations',
     'django_cleanup.apps.CleanupConfig',
 ]
 

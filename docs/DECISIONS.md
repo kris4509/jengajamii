@@ -77,3 +77,9 @@
 - **Decision:** Field verifiers and administrators may apply the approved status transitions. Only administrators may publish or unpublish reports, and publication is allowed only for verified, referred, or resolved reports.
 - **Reason:** Keep review authority distinct from public release and ensure reports pass verification before appearing in public listings.
 - **Consequences:** The server enforces role and status eligibility; unverified and rejected reports remain private.
+
+### Organisation onboarding and verification
+
+- **Decision:** A representative applies from an existing citizen account. Only administrators can approve or reject applications; approval changes the account to the organisation role. Rejections include an explanation, and applicants can edit and resubmit rejected applications.
+- **Reason:** Keep account creation open to citizens while preventing self-assigned organisation privileges and giving applicants actionable review feedback.
+- **Consequences:** A user can have one organisation application. Verified profiles cannot be changed by their owners and are the only profiles shown publicly. Public profiles omit registration numbers, contact email, phone number and review information.

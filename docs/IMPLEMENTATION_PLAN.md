@@ -2,7 +2,7 @@
 
 ## Current status
 
-- **Current phase:** Phase 4 - Infrastructure Watch
+- **Current phase:** Phase 5 - Organisations and Community Aid
 - **Repository state:** Git initialized and connected to GitHub
 - **Overall completion estimate:** 20%
 
@@ -59,12 +59,15 @@
 
 ## Phase 5 - Organisations and Community Aid
 
-- [ ] Implement organisation profiles and verification workflow.
-- [ ] Implement organisation registration and verification review.
-- [ ] Build organisation dashboard.
+- [x] Implement organisation profiles and verification workflow.
+- [x] Implement citizen application and administrator-only verification review.
+- [x] Publish verified organisation profiles without private contact or review fields.
+- [x] Add application/status and administrator review panels to the account dashboard.
+- [ ] Build the organisation campaign-management dashboard.
 - [ ] Implement campaign creation, editing and approval.
 - [ ] Build public campaign listing and details.
-- [ ] Test organisation and campaign access controls.
+- [x] Test organisation application ownership, role restrictions, review permissions and public-profile privacy.
+- [ ] Test campaign access controls.
 
 ## Phase 6 - Contributions and Transparency
 
