@@ -1,5 +1,10 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { AuthProvider } from './auth/AuthContext'
+import { formatApiError, registerCitizen } from './auth/api'
+import { useAuth } from './auth/useAuth'
 import './App.css'
 
 function Brand() {
@@ -12,6 +17,8 @@ function Brand() {
 }
 
 function Layout({ children }: { children: ReactNode }) {
+  const { user, loading, error, refresh } = useAuth()
+
   return (
     <div className="site-shell">
       <header className="topbar">
@@ -22,9 +29,19 @@ function Layout({ children }: { children: ReactNode }) {
             <Link to="/aid">Community Aid</Link>
             <Link to="/about">About</Link>
           </nav>
-          <Link className="nav-login" to="/login">Sign in</Link>
+          {user ? (
+            <Link className="nav-login" to="/dashboard">My account</Link>
+          ) : (
+            <Link className="nav-login" to="/login">{loading ? 'Loading…' : 'Sign in'}</Link>
+          )}
         </div>
       </header>
+      {error && (
+        <div className="auth-alert" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => void refresh()}>Retry</button>
+        </div>
+      )}
       <main>{children}</main>
       <footer className="footer">
         <div className="container footer-grid">
@@ -168,7 +185,254 @@ function SimplePage({ title, description }: { title: string; description: string
   )
 }
 
-export default function App() {
+function LoginPage() {
+  const { user, login } = useAuth()
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  if (user) return <Navigate to="/dashboard" replace />
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    setSubmitting(true)
+    try {
+      await login(email.trim(), password)
+      navigate('/dashboard')
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <Layout>
+      <section className="auth-section">
+        <div className="auth-card">
+          <p className="eyebrow">WELCOME BACK</p>
+          <h1>Sign in</h1>
+          <p className="auth-intro">Sign in to manage your JengaJamii activity.</p>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <form onSubmit={handleSubmit}>
+            <label>
+              Email address
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </label>
+            <button className="button button-orange auth-submit" type="submit" disabled={submitting}>
+              {submitting ? 'Signing in…' : 'Sign in'}
+            </button>
+          </form>
+          <p className="auth-switch">New to JengaJamii? <Link to="/register">Create a citizen account</Link></p>
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
+function RegisterPage() {
+  const [form, setForm] = useState({
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone_number: '',
+    password: '',
+    password_confirm: '',
+  })
+  const [error, setError] = useState<string | null>(null)
+  const [created, setCreated] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+
+  function updateField(field: keyof typeof form, value: string) {
+    setForm((current) => ({ ...current, [field]: value }))
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    setSubmitting(true)
+    try {
+      await registerCitizen({ ...form, email: form.email.trim() })
+      setCreated(true)
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <Layout>
+      <section className="auth-section">
+        <div className="auth-card auth-card-wide">
+          <p className="eyebrow">JOIN YOUR COMMUNITY</p>
+          <h1>Create a citizen account</h1>
+          <p className="auth-intro">Your account lets you report community issues and track your activity.</p>
+          {created ? (
+            <div className="form-success" role="status">
+              <strong>Account created.</strong>
+              <p>You can now sign in with your email and password.</p>
+              <Link className="button button-orange" to="/login">Continue to sign in</Link>
+            </div>
+          ) : (
+            <>
+              {error && <p className="form-error" role="alert">{error}</p>}
+              <form onSubmit={handleSubmit}>
+                <div className="form-row">
+                  <label>
+                    First name
+                    <input
+                      name="first_name"
+                      autoComplete="given-name"
+                      required
+                      value={form.first_name}
+                      onChange={(event) => updateField('first_name', event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Last name
+                    <input
+                      name="last_name"
+                      autoComplete="family-name"
+                      required
+                      value={form.last_name}
+                      onChange={(event) => updateField('last_name', event.target.value)}
+                    />
+                  </label>
+                </div>
+                <label>
+                  Email address
+                  <input
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    required
+                    value={form.email}
+                    onChange={(event) => updateField('email', event.target.value)}
+                  />
+                </label>
+                <label>
+                  Phone number <span className="optional-label">(optional)</span>
+                  <input
+                    type="tel"
+                    name="phone_number"
+                    autoComplete="tel"
+                    value={form.phone_number}
+                    onChange={(event) => updateField('phone_number', event.target.value)}
+                  />
+                </label>
+                <div className="form-row">
+                  <label>
+                    Password
+                    <input
+                      type="password"
+                      name="password"
+                      autoComplete="new-password"
+                      required
+                      value={form.password}
+                      onChange={(event) => updateField('password', event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Confirm password
+                    <input
+                      type="password"
+                      name="password_confirm"
+                      autoComplete="new-password"
+                      required
+                      value={form.password_confirm}
+                      onChange={(event) => updateField('password_confirm', event.target.value)}
+                    />
+                  </label>
+                </div>
+                <p className="password-hint">Use a unique password with at least 8 characters.</p>
+                <button className="button button-orange auth-submit" type="submit" disabled={submitting}>
+                  {submitting ? 'Creating account…' : 'Create account'}
+                </button>
+              </form>
+              <p className="auth-switch">Already registered? <Link to="/login">Sign in</Link></p>
+            </>
+          )}
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
+function AccountDashboard() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  if (!user) return <Navigate to="/login" replace />
+
+  async function handleSignOut() {
+    setError(null)
+    setSubmitting(true)
+    try {
+      await logout()
+      navigate('/')
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <Layout>
+      <section className="account-section">
+        <div className="container account-panel">
+          <p className="eyebrow">YOUR JENGAJAMII ACCOUNT</p>
+          <h1>Welcome, {user.first_name}</h1>
+          <p className="account-lead">Your account is ready. More dashboard tools will appear as the platform workflows are added.</p>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <dl className="account-details">
+            <div><dt>Email</dt><dd>{user.email}</dd></div>
+            <div><dt>Account type</dt><dd>{user.role.replace('_', ' ')}</dd></div>
+            {user.phone_number && <div><dt>Phone</dt><dd>{user.phone_number}</dd></div>}
+          </dl>
+          <button className="button button-outline" type="button" onClick={() => void handleSignOut()} disabled={submitting}>
+            {submitting ? 'Signing out…' : 'Sign out'}
+          </button>
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
+function ProtectedAccountRoute() {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return <Layout><div className="container loading-state" role="status">Loading your account…</div></Layout>
+  }
+  if (!user) return <Navigate to="/login" replace />
+  return <AccountDashboard />
+}
+
+function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
@@ -178,7 +442,7 @@ export default function App() {
       />
       <Route
         path="/infrastructure/report"
-        element={<SimplePage title="Report an issue" description="Report submission will be available after account authentication is implemented." />}
+        element={<SimplePage title="Report an issue" description="Report submission will be available when Infrastructure Watch is implemented." />}
       />
       <Route
         path="/aid"
@@ -188,9 +452,18 @@ export default function App() {
         path="/about"
         element={<SimplePage title="About JengaJamii" description="JengaJamii helps communities report needs, coordinate assistance and strengthen accountability." />}
       />
-      <Route path="/login" element={<SimplePage title="Sign in" description="Account authentication is being implemented in the next development phase." />} />
-      <Route path="/register" element={<SimplePage title="Create an account" description="Citizen and organisation registration is being implemented in the authentication phase." />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/dashboard" element={<ProtectedAccountRoute />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
   )
 }

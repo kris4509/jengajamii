@@ -15,7 +15,8 @@ JengaJamii is a modular monolith with separate React and Django applications:
 
 ### Accounts
 
-Users, profiles, roles and authentication.
+Users, profiles, roles and authentication. The custom user model authenticates by unique email
+and carries citizen, organisation, field-verifier or administrator role labels.
 
 ### Infrastructure Watch
 
@@ -38,6 +39,18 @@ Notifications and audit logs.
 Backend permissions are authoritative. Frontend role checks only improve navigation and user experience.
 
 Object access must verify ownership or administrative/field-verifier assignment. Public APIs must expose approved reports and campaigns only.
+
+Authentication uses Django server-side sessions and `SessionAuthentication`. Session cookies
+are HttpOnly; unsafe requests require a CSRF token supplied through the CSRF endpoint. Login
+and registration explicitly enforce CSRF because anonymous DRF requests are not protected by
+`SessionAuthentication` alone. Production secure-cookie settings are enabled when `DEBUG` is
+false. Use a same-site deployment or reverse proxy for the frontend and API; configure CORS and
+trusted CSRF origins when separating their origins.
+
+Current account endpoints are mounted under `/api/v1/auth/`: `csrf/`, `register/`, `login/`,
+`me/` and `logout/`. Public registration is restricted to the citizen role. Elevated roles
+must be assigned administratively; administrator superusers are created with
+`createsuperuser`.
 
 ## Database relationships
 

@@ -29,3 +29,15 @@
 
 - **Decision:** Public reports and campaigns must use approved, anonymised content.
 - **Reason:** Protect children, patients and vulnerable beneficiaries.
+
+### Session-based authentication
+
+- **Decision:** Use Django server-side sessions with CSRF protection rather than browser-stored bearer tokens.
+- **Reason:** Session cookies can remain HttpOnly and Django already provides password hashing, session rotation and CSRF primitives.
+- **Consequences:** Frontend requests include credentials and unsafe requests obtain a CSRF token. Production frontend/API hosting must preserve same-site cookies and configure CORS/CSRF origins as needed.
+
+### Citizen-only public registration
+
+- **Decision:** Public signup creates citizen accounts only; role input is rejected.
+- **Reason:** Organisation accounts require a separate profile and verification workflow, while administrative and field-verifier roles must not be self-assigned.
+- **Consequences:** Organisation onboarding and field-verifier assignment remain in later phases.

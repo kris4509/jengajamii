@@ -2,9 +2,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 1 - Project Foundation and Design System
-- **Repository state:** Empty workspace initialized with Git
-- **Overall completion estimate:** 10%
+- **Current phase:** Phase 3 - Authentication and User Management
+- **Repository state:** Git initialized and connected to GitHub
+- **Overall completion estimate:** 16%
 
 ## Phase 0 - Project Discovery and Planning
 
@@ -12,31 +12,92 @@
 - [x] Confirm Git, Node.js, npm and Python tool availability.
 - [x] Initialize the Git repository.
 - [x] Create and verify React/TypeScript/Vite foundation.
-- [x] Create and verify Django REST Foundation.
+- [x] Create and verify Django REST foundation.
 - [x] Document architecture and technical decisions.
-- [x] Add complete implementation checklist and handover status.
+- [x] Add project status, handoff and implementation tracking.
 - [x] Run initial framework checks.
 
 ## Phase 1 - Project Foundation and Design System
 
 - [x] Configure the official JengaJamii palette.
 - [x] Configure Manrope and Inter typography.
-- [x] Create global layout.
-- [x] Create responsive navigation.
-- [x] Create reusable button and form components.
-- [x] Create footer and three-pillar section.
+- [x] Create global layout and responsive navigation.
+- [x] Create reusable buttons and form styling.
+- [x] Create footer and three-pillar branding section.
 - [x] Verify frontend build and responsive shell.
 
-## Remaining phases
+## Phase 2 - Public Website
 
-Detailed implementation tasks for Phases 2-10 are tracked in this roadmap.
+- [x] Build the homepage with the approved brand identity.
+- [x] Add Infrastructure Watch and Community Aid landing entry pages.
+- [x] Add About page entry point and responsive footer.
+- [ ] Build public report/campaign listings, Explore Communities, Impact and Help pages.
+- [ ] Add data-backed loading, empty and error states for public resources.
 
-- [ ] Phase 2: Public website
-- [ ] Phase 3: Authentication and user management
-- [ ] Phase 4: Infrastructure Watch
-- [ ] Phase 5: Organisations and Community Aid
-- [ ] Phase 6: Contributions and transparency
-- [ ] Phase 7: AI assistant
-- [ ] Phase 8: Administration and notifications
-- [ ] Phase 9: Quality assurance and security
-- [ ] Phase 10: Deployment and demonstration
+## Phase 3 - Authentication and User Management
+
+- [x] Create custom email-based user model with citizen, organisation, field-verifier and administrator roles.
+- [x] Add database migration for the custom user model.
+- [x] Implement citizen registration with password confirmation and Django password validation.
+- [x] Reject role fields during public registration; assign citizen role server-side.
+- [x] Implement CSRF-protected session login and logout.
+- [x] Implement authenticated current-user API and account page.
+- [x] Add backend tests for role escalation, password hashing, login, logout and CSRF.
+- [ ] Add password recovery and password change.
+- [ ] Add profile editing.
+- [ ] Add organisation registration and verification workflow.
+- [ ] Add administrative user/role management and field-verifier assignment.
+
+## Phase 4 - Infrastructure Watch
+
+- [ ] Create infrastructure models, locations and categories.
+- [ ] Implement authenticated report submission, validation and image uploads.
+- [ ] Generate report references and persist report status history.
+- [ ] Build report listing, detail, search, filters and map.
+- [ ] Build citizen report dashboard.
+- [ ] Implement admin moderation, verification and referral.
+- [ ] Test the complete reporting workflow and ownership permissions.
+
+## Phase 5 - Organisations and Community Aid
+
+- [ ] Implement organisation profiles and verification workflow.
+- [ ] Build organisation dashboard.
+- [ ] Implement campaign creation, editing and approval.
+- [ ] Build public campaign listing and details.
+- [ ] Test organisation and campaign access controls.
+
+## Phase 6 - Contributions and Transparency
+
+- [ ] Record monetary pledges, goods, services and volunteer contributions without custody of funds.
+- [ ] Implement organisation fulfilment tracking and citizen contribution history.
+- [ ] Build database-driven campaign progress and impact information.
+- [ ] Test contribution workflows.
+
+## Phase 7 - AI Assistant
+
+- [ ] Implement backend-only LLM integration with environment secrets.
+- [ ] Add platform guidance and citizen report/campaign drafting.
+- [ ] Add English and Kiswahili support and permission-aware data tools.
+- [ ] Test safety restrictions and provider-unavailable behavior.
+
+## Phase 8 - Administration and Notifications
+
+- [ ] Complete administrator dashboards and moderation workflows.
+- [ ] Add audit logs and relevant notifications.
+- [ ] Test administrative permissions.
+
+## Phase 9 - Quality Assurance and Security
+
+- [ ] Test authentication and role permissions.
+- [ ] Test all reporting, organisation, campaign and contribution workflows.
+- [ ] Test uploads, validation, mobile responsiveness and broken links.
+- [ ] Review API permissions, error handling and secrets.
+- [ ] Resolve critical bugs.
+
+## Phase 10 - Deployment and Demonstration
+
+- [ ] Document production environment configuration.
+- [ ] Configure production database and secure file storage.
+- [ ] Deploy frontend and backend and verify production workflows.
+- [ ] Add fictional seed data and demo accounts, never automatically in production.
+- [ ] Document reset/reseed instructions and demonstration walkthrough.
