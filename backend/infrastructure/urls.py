@@ -4,7 +4,9 @@ from .views import (
     CitizenInfrastructureReportListView,
     CountyListView,
     InfrastructureCategoryListView,
+    InfrastructureReportModerationListView,
     InfrastructureReportListCreateView,
+    InfrastructureReportPublicationView,
     InfrastructureReportStatusTransitionView,
     PublicInfrastructureReportDetailView,
     SubCountyListView,
@@ -31,7 +33,17 @@ urlpatterns = [
         CitizenInfrastructureReportListView.as_view(),
         name='my-report-list',
     ),
+    path(
+        'moderation/reports/',
+        InfrastructureReportModerationListView.as_view(),
+        name='moderation-report-list',
+    ),
     path('reports/', InfrastructureReportListCreateView.as_view(), name='report-list'),
+    path(
+        'reports/<int:report_id>/publication/',
+        InfrastructureReportPublicationView.as_view(),
+        name='report-publication',
+    ),
     path(
         'reports/<int:pk>/',
         PublicInfrastructureReportDetailView.as_view(),

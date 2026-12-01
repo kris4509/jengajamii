@@ -54,8 +54,8 @@
 - [x] Record controlled report status transitions with the acting user and history entry.
 - [x] Build public report listing, detail, search, filters and map for approved reports.
 - [x] Build citizen report dashboard with private report details and status history.
-- [ ] Implement admin moderation, verification and referral.
-- [ ] Test the complete reporting workflow and ownership permissions.
+- [x] Implement verifier/admin moderation, verification and referral, with administrator-only publication after verification.
+- [x] Test the complete reporting workflow and ownership permissions.
 
 ## Phase 5 - Organisations and Community Aid
 

@@ -26,6 +26,8 @@ from .serializers import (
     InfrastructureCategorySerializer,
     InfrastructureReportCreateSerializer,
     InfrastructureReportFiltersSerializer,
+    InfrastructureReportModerationSerializer,
+    InfrastructureReportPublicationSerializer,
     PublicInfrastructureReportSerializer,
     InfrastructureReportStatusTransitionSerializer,
     SubCountySerializer,
@@ -161,6 +163,50 @@ class CanTransitionInfrastructureReportStatus(BasePermission):
             request.user.is_authenticated
             and request.user.role
             in (User.Role.FIELD_VERIFIER, User.Role.ADMINISTRATOR)
+        )
+
+
+class CanManageInfrastructureReportPublication(BasePermission):
+    message = 'Only administrators can publish or unpublish reports.'
+
+    def has_permission(self, request, view):
+        del view
+        return (
+            request.user.is_authenticated
+            and request.user.role == User.Role.ADMINISTRATOR
+        )
+
+
+class InfrastructureReportModerationListView(generics.ListAPIView):
+    permission_classes = (IsAuthenticated, CanTransitionInfrastructureReportStatus)
+    serializer_class = InfrastructureReportModerationSerializer
+    queryset = InfrastructureReport.objects.select_related(
+        'category',
+        'ward__subcounty__county',
+    ).prefetch_related('status_history')
+
+
+class InfrastructureReportPublicationView(APIView):
+    permission_classes = (IsAuthenticated, CanManageInfrastructureReportPublication)
+
+    @transaction.atomic
+    def patch(self, request, report_id):
+        report = get_object_or_404(
+            InfrastructureReport.objects.select_for_update(),
+            pk=report_id,
+        )
+        serializer = InfrastructureReportPublicationSerializer(
+            report,
+            data=request.data,
+        )
+        serializer.is_valid(raise_exception=True)
+        updated_report = cast(InfrastructureReport, serializer.save())
+        return Response(
+            {
+                'id': updated_report.pk,
+                'reference': updated_report.reference,
+                'is_public': updated_report.is_public,
+            }
         )
 
 

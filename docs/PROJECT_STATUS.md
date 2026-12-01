@@ -6,9 +6,9 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Current development status
 
-- **Current phase:** Phase 4 - Infrastructure Watch
-- **Last completed task:** Citizen-owned Infrastructure Watch dashboard
-- **Current task:** Implement report moderation and publication controls
+- **Current phase:** Phase 5 - Organisations and Community Aid
+- **Last completed task:** Infrastructure Watch moderation and publication controls
+- **Current task:** Implement organisation profiles and verification
 - **Overall completion estimate:** 20%
 
 ## Completed functionality
@@ -27,16 +27,16 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Controlled report transitions for field verifiers and administrators, with actor, optional note and atomic history recording.
 - Public report list/detail APIs, search and category/status/location filters, and a Leaflet map limited to explicitly published reports.
 - Authenticated report dashboard showing each user's private submissions and status history.
-- Thirty-six backend tests, frontend build/lint verification and clean Python diagnostics.
+- Verifier/administrator report status moderation and administrator-only publication after verification.
+- Forty backend tests, frontend build/lint verification and clean Python diagnostics.
 
 ## In-progress functionality
 
-- Public report browsing and the citizen-owned report dashboard are implemented; moderation and publication controls are next.
+- Infrastructure Watch reporting, ownership, moderation and publication controls are implemented.
 - Some public content pages and data-driven APIs remain in progress.
 
 ## Outstanding functionality
 
-- Moderation and verification.
 - Organisation onboarding and verification; field-verifier assignment workflow.
 - Public report/campaign listings, Explore Communities, Impact and Help pages.
 - Campaigns, contributions, transparency, AI, notifications and deployment.
@@ -53,4 +53,4 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Next recommended action
 
-Implement administrator moderation and publication controls for Infrastructure Watch reports.
+Implement organisation profiles and their verification workflow.

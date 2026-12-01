@@ -560,6 +560,183 @@ class InfrastructureApiTests(APITestCase):
         self.assertEqual(history[1]['note'], 'Review started.')
         self.assertEqual(anonymous_response.status_code, status.HTTP_403_FORBIDDEN)
 
+    def test_moderation_list_is_limited_to_verifiers_and_administrators(self):
+        self.create_report_with_initial_history()
+        verified_report = self.create_report_with_initial_history(
+            InfrastructureReport.Status.VERIFIED,
+        )
+        anonymous_response = cast(
+            Response,
+            APIClient().get(reverse('infrastructure:moderation-report-list')),
+        )
+        citizen_response = cast(
+            Response,
+            self.api_client.get(reverse('infrastructure:moderation-report-list')),
+        )
+        verifier = User.objects.create_user(
+            email='moderation-list-verifier@example.org',
+            password='A-strong-password-42',
+            role=User.Role.FIELD_VERIFIER,
+        )
+        self.api_client.force_authenticate(user=verifier)
+        verifier_response = cast(
+            Response,
+            self.api_client.get(reverse('infrastructure:moderation-report-list')),
+        )
+
+        self.assertEqual(anonymous_response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(citizen_response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(verifier_response.status_code, status.HTTP_200_OK)
+        reports = response_list(verifier_response)
+        verified_data = next(
+            report for report in reports if report['id'] == verified_report.pk
+        )
+        self.assertFalse(verified_data['is_public'])
+        self.assertTrue(verified_data['publication_eligible'])
+        self.assertEqual(
+            verified_data['allowed_transitions'],
+            [InfrastructureReport.Status.REFERRED, InfrastructureReport.Status.RESOLVED],
+        )
+        self.assertIsInstance(verified_data['status_history'], list)
+        self.assertNotIn('reporter', verified_data)
+        self.assertNotIn('images', verified_data)
+
+    def test_only_administrators_can_publish_reports(self):
+        report = self.create_report_with_initial_history(
+            InfrastructureReport.Status.VERIFIED,
+        )
+        publication_url = reverse(
+            'infrastructure:report-publication',
+            args=(report.pk,),
+        )
+        anonymous_response = cast(
+            Response,
+            APIClient().patch(publication_url, {'is_public': True}, format='json'),
+        )
+        citizen_response = cast(
+            Response,
+            self.api_client.patch(publication_url, {'is_public': True}, format='json'),
+        )
+        verifier = User.objects.create_user(
+            email='publication-verifier@example.org',
+            password='A-strong-password-42',
+            role=User.Role.FIELD_VERIFIER,
+        )
+        self.api_client.force_authenticate(user=verifier)
+        verifier_response = cast(
+            Response,
+            self.api_client.patch(publication_url, {'is_public': True}, format='json'),
+        )
+        administrator = User.objects.create_user(
+            email='publication-administrator@example.org',
+            password='A-strong-password-42',
+            role=User.Role.ADMINISTRATOR,
+        )
+        self.api_client.force_authenticate(user=administrator)
+        missing_publication_flag = cast(
+            Response,
+            self.api_client.patch(publication_url, {}, format='json'),
+        )
+        published_response = cast(
+            Response,
+            self.api_client.patch(publication_url, {'is_public': True}, format='json'),
+        )
+        unpublished_response = cast(
+            Response,
+            self.api_client.patch(publication_url, {'is_public': False}, format='json'),
+        )
+
+        self.assertEqual(anonymous_response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(citizen_response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(verifier_response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(missing_publication_flag.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(published_response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response_mapping(published_response)['is_public'])
+        self.assertEqual(unpublished_response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response_mapping(unpublished_response)['is_public'])
+
+    def test_publication_is_restricted_to_verified_referred_and_resolved_statuses(self):
+        administrator = User.objects.create_user(
+            email='publication-eligibility-administrator@example.org',
+            password='A-strong-password-42',
+            role=User.Role.ADMINISTRATOR,
+        )
+        self.api_client.force_authenticate(user=administrator)
+
+        for report_status in (
+            InfrastructureReport.Status.SUBMITTED,
+            InfrastructureReport.Status.UNDER_REVIEW,
+            InfrastructureReport.Status.REJECTED,
+        ):
+            with self.subTest(report_status=report_status):
+                report = self.create_report_with_initial_history(report_status)
+                response = cast(
+                    Response,
+                    self.api_client.patch(
+                        reverse('infrastructure:report-publication', args=(report.pk,)),
+                        {'is_public': True},
+                        format='json',
+                    ),
+                )
+                report.refresh_from_db()
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertFalse(report.is_public)
+
+        for report_status in (
+            InfrastructureReport.Status.VERIFIED,
+            InfrastructureReport.Status.REFERRED,
+            InfrastructureReport.Status.RESOLVED,
+        ):
+            with self.subTest(report_status=report_status):
+                report = self.create_report_with_initial_history(report_status)
+                response = cast(
+                    Response,
+                    self.api_client.patch(
+                        reverse('infrastructure:report-publication', args=(report.pk,)),
+                        {'is_public': True},
+                        format='json',
+                    ),
+                )
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                report.refresh_from_db()
+                self.assertTrue(report.is_public)
+
+    def test_report_publication_requires_csrf(self):
+        report = self.create_report_with_initial_history(
+            InfrastructureReport.Status.VERIFIED,
+        )
+        administrator = User.objects.create_user(
+            email='publication-csrf-administrator@example.org',
+            password='A-strong-password-42',
+            role=User.Role.ADMINISTRATOR,
+        )
+        client = APIClient(enforce_csrf_checks=True)
+        client.force_login(administrator)
+        csrf_response = cast(Response, client.get(reverse('accounts:csrf')))
+        csrf_token = response_mapping(csrf_response)['csrfToken']
+        self.assertIsInstance(csrf_token, str)
+        publication_url = reverse(
+            'infrastructure:report-publication',
+            args=(report.pk,),
+        )
+
+        rejected = cast(
+            Response,
+            client.patch(publication_url, {'is_public': True}, format='json'),
+        )
+        accepted = cast(
+            Response,
+            client.patch(
+                publication_url,
+                {'is_public': True},
+                format='json',
+                HTTP_X_CSRFTOKEN=csrf_token,
+            ),
+        )
+
+        self.assertEqual(rejected.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(accepted.status_code, status.HTTP_200_OK)
+
     def test_field_verifier_and_administrator_transitions_record_actor_and_history(self):
         report = self.create_report_with_initial_history()
         transition_url = reverse('infrastructure:report-status', args=(report.pk,))

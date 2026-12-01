@@ -31,6 +31,8 @@ Public report search, filters, details and map markers include only reports mark
 responses omit reporter details and image URLs.
 The authenticated `/api/v1/infrastructure/my-reports/` endpoint returns only the caller's reports,
 including private submissions and their status history; it omits reporter details and image URLs.
+Field verifiers and administrators can review reports and apply allowed status transitions.
+Publication is restricted to administrators and verified, referred, or resolved reports.
 
 ### Community Aid
 
@@ -73,7 +75,7 @@ Organisation verification and campaign approval remain separate workflow models.
 
 ## API design
 
-REST resources will use `/api/v1/` conventions. Infrastructure reports support authenticated creation, public listing/detail reads at `/api/v1/infrastructure/reports/`, and authenticated owner-only reads at `/api/v1/infrastructure/my-reports/`. Public list reads accept search, category, status and location filters. Status transitions use a separate role-restricted endpoint. Other resource groups will cover auth, organisations, campaigns, contributions, locations, notifications and audit logs.
+REST resources will use `/api/v1/` conventions. Infrastructure reports support authenticated creation, public listing/detail reads at `/api/v1/infrastructure/reports/`, authenticated owner-only reads at `/api/v1/infrastructure/my-reports/`, and verifier/administrator moderation reads at `/api/v1/infrastructure/moderation/reports/`. Public list reads accept search, category, status and location filters. Status transitions are restricted to field verifiers and administrators; publishing is administrator-only and limited to verified, referred, or resolved reports. Other resource groups will cover auth, organisations, campaigns, contributions, locations, notifications and audit logs.
 
 ## Planned file storage
 

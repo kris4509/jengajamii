@@ -71,3 +71,9 @@
 - **Decision:** An authenticated user's report dashboard includes only reports they submitted, including private reports, with their status history. It omits reporter identity and image URLs.
 - **Reason:** Let reporters follow their submissions without exposing unreviewed reports to other users or the public.
 - **Consequences:** The API filters by the authenticated user on the server; public report responses remain limited to explicitly published records.
+
+### Infrastructure report moderation and publication
+
+- **Decision:** Field verifiers and administrators may apply the approved status transitions. Only administrators may publish or unpublish reports, and publication is allowed only for verified, referred, or resolved reports.
+- **Reason:** Keep review authority distinct from public release and ensure reports pass verification before appearing in public listings.
+- **Consequences:** The server enforces role and status eligibility; unverified and rejected reports remain private.

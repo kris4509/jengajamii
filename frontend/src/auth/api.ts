@@ -83,6 +83,20 @@ export interface CitizenInfrastructureReport extends PublicInfrastructureReport 
   status_history: InfrastructureReportStatusHistory[]
 }
 
+export interface InfrastructureModerationReport extends PublicInfrastructureReport {
+  is_public: boolean
+  status_history: InfrastructureReportStatusHistory[]
+  allowed_transitions: InfrastructureReportStatus[]
+  publication_eligible: boolean
+}
+
+export interface InfrastructureReportStatusTransitionResult {
+  id: number
+  reference: string
+  status: InfrastructureReportStatus
+  history: InfrastructureReportStatusHistory & { changed_by: number }
+}
+
 export interface InfrastructureReportFilters {
   search?: string
   category?: string
@@ -280,6 +294,39 @@ export function getPublicInfrastructureReport(reportId: number): Promise<PublicI
 
 export function getCitizenInfrastructureReports(): Promise<CitizenInfrastructureReport[]> {
   return request<CitizenInfrastructureReport[]>(apiUrl, 'infrastructure/my-reports/')
+}
+
+export function getInfrastructureModerationReports(): Promise<InfrastructureModerationReport[]> {
+  return request<InfrastructureModerationReport[]>(apiUrl, 'infrastructure/moderation/reports/')
+}
+
+export function transitionInfrastructureReportStatus(
+  reportId: number,
+  status: InfrastructureReportStatus,
+  note?: string,
+): Promise<InfrastructureReportStatusTransitionResult> {
+  return request<InfrastructureReportStatusTransitionResult>(
+    apiUrl,
+    `infrastructure/reports/${reportId}/status/`,
+    {
+      method: 'PATCH',
+      body: note ? { status, note } : { status },
+    },
+  )
+}
+
+export function publishInfrastructureReport(
+  reportId: number,
+  isPublic: boolean,
+): Promise<{ id: number; reference: string; is_public: boolean }> {
+  return request<{ id: number; reference: string; is_public: boolean }>(
+    apiUrl,
+    `infrastructure/reports/${reportId}/publication/`,
+    {
+      method: 'PATCH',
+      body: { is_public: isPublic },
+    },
+  )
 }
 
 export function submitInfrastructureReport(formData: FormData): Promise<CreatedInfrastructureReport> {

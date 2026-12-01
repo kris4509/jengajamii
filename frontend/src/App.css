@@ -1365,6 +1365,109 @@
   font-size: 12px;
 }
 
+.moderation-panel {
+  margin: 40px 0;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.moderation-panel-heading,
+.moderation-report-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.moderation-panel-heading {
+  margin-bottom: 18px;
+}
+
+.moderation-panel-heading h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 22px;
+}
+
+.moderation-panel-heading p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.moderation-panel-heading > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.moderation-report-list {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.moderation-report-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #fbfcfd;
+}
+
+.moderation-report-card h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 19px;
+}
+
+.moderation-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.moderation-actions label {
+  display: grid;
+  gap: 7px;
+  color: #34475c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.moderation-actions textarea {
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid #cbd6df;
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--ink);
+  resize: vertical;
+}
+
+.moderation-actions textarea:focus {
+  outline: 3px solid rgba(19, 169, 154, 0.18);
+  border-color: var(--teal);
+}
+
+.moderation-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.moderation-publication {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .account-details {
   display: grid;
   gap: 0;
@@ -1460,6 +1563,17 @@
   .citizen-report-meta div {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+
+  .moderation-panel-heading,
+  .moderation-report-heading,
+  .moderation-publication {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .moderation-action-buttons {
+    flex-direction: column;
   }
 
   .infrastructure-browse-section,

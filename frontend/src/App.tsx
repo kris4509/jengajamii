@@ -11,18 +11,22 @@ import {
   getCitizenInfrastructureReports,
   getCounties,
   getInfrastructureCategories,
+  getInfrastructureModerationReports,
   getPublicInfrastructureReport,
   getPublicInfrastructureReports,
   getSubCounties,
   getWards,
+  publishInfrastructureReport,
   registerCitizen,
   requestPasswordReset,
   submitInfrastructureReport,
+  transitionInfrastructureReportStatus,
 } from './auth/api'
 import type {
   CitizenInfrastructureReport,
   CountyOption,
   CreatedInfrastructureReport,
+  InfrastructureModerationReport,
   InfrastructureReportFilters,
   InfrastructureReportStatus,
   InfrastructureCategory,
@@ -1513,12 +1517,195 @@ function AccountDashboard() {
               </ul>
             )}
           </section>
+          {(user.role === 'administrator' || user.role === 'field_verifier') && (
+            <InfrastructureModerationPanel canPublish={user.role === 'administrator'} />
+          )}
           <button className="button button-outline" type="button" onClick={() => void handleSignOut()} disabled={submitting}>
             {submitting ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
       </section>
     </Layout>
+  )
+}
+
+function InfrastructureModerationPanel({ canPublish }: { canPublish: boolean }) {
+  const [reports, setReports] = useState<InfrastructureModerationReport[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [updatingReportId, setUpdatingReportId] = useState<number | null>(null)
+  const [statusNotes, setStatusNotes] = useState<Record<number, string>>({})
+
+  useEffect(() => {
+    let active = true
+    getInfrastructureModerationReports()
+      .then((loadedReports) => {
+        if (active) setReports(loadedReports)
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function refreshReports() {
+    setReports(await getInfrastructureModerationReports())
+  }
+
+  async function handleStatusTransition(
+    reportId: number,
+    status: InfrastructureReportStatus,
+  ) {
+    setError(null)
+    setUpdatingReportId(reportId)
+    try {
+      const note = statusNotes[reportId]?.trim()
+      await transitionInfrastructureReportStatus(reportId, status, note || undefined)
+      setStatusNotes((current) => ({ ...current, [reportId]: '' }))
+      await refreshReports()
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setUpdatingReportId(null)
+    }
+  }
+
+  async function handlePublicationChange(reportId: number, isPublic: boolean) {
+    setError(null)
+    setUpdatingReportId(reportId)
+    try {
+      await publishInfrastructureReport(reportId, isPublic)
+      await refreshReports()
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setUpdatingReportId(null)
+    }
+  }
+
+  return (
+    <section className="moderation-panel" aria-labelledby="moderation-reports-title">
+      <div className="moderation-panel-heading">
+        <div>
+          <h2 id="moderation-reports-title">Infrastructure report moderation</h2>
+          <p>Review reports and record status changes. Only administrators can publish verified, referred, or resolved reports.</p>
+        </div>
+        {!loading && !error && (
+          <span>{reports.length} {reports.length === 1 ? 'report' : 'reports'}</span>
+        )}
+      </div>
+      {loading && <p className="report-loading" role="status">Loading reports for review…</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {!loading && !error && reports.length === 0 && (
+        <div className="report-empty-state" role="status">
+          <h3>No reports to review</h3>
+          <p>New infrastructure submissions will appear here.</p>
+        </div>
+      )}
+      {reports.length > 0 && (
+        <ul className="moderation-report-list">
+          {reports.map((report) => (
+            <li key={report.id}>
+              <article className="moderation-report-card">
+                <div className="moderation-report-heading">
+                  <div>
+                    <p className="eyebrow">{report.reference} · {report.category_name}</p>
+                    <h3>{report.title}</h3>
+                  </div>
+                  <span className={`report-status-badge report-status-${report.status}`}>
+                    {getInfrastructureReportStatusLabel(report.status)}
+                  </span>
+                </div>
+                <p className="citizen-report-description">{report.description}</p>
+                <dl className="citizen-report-meta">
+                  <div><dt>Location</dt><dd>{getInfrastructureReportLocation(report)}</dd></div>
+                  <div><dt>Submitted</dt><dd>{formatReportDate(report.submitted_at)}</dd></div>
+                </dl>
+                <section className="citizen-report-history" aria-label={`Status history for ${report.reference}`}>
+                  <h4>Status history</h4>
+                  <ol>
+                    {report.status_history.map((entry, index) => (
+                      <li key={`${entry.changed_at}-${entry.new_status}-${index}`}>
+                        <div>
+                          <strong>{getInfrastructureReportStatusLabel(entry.new_status)}</strong>
+                          {entry.previous_status && (
+                            <span> from {getInfrastructureReportStatusLabel(entry.previous_status)}</span>
+                          )}
+                        </div>
+                        <p>{entry.note || 'Status updated.'}</p>
+                        <time dateTime={entry.changed_at}>{formatReportTimestamp(entry.changed_at)}</time>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+                {report.allowed_transitions.length > 0 && (
+                  <div className="moderation-actions">
+                    <label htmlFor={`moderation-note-${report.id}`}>
+                      Status note <span className="optional-label">(optional)</span>
+                      <textarea
+                        id={`moderation-note-${report.id}`}
+                        value={statusNotes[report.id] ?? ''}
+                        onChange={(event) => {
+                          const note = event.target.value
+                          setStatusNotes((current) => ({ ...current, [report.id]: note }))
+                        }}
+                        disabled={updatingReportId !== null}
+                      />
+                    </label>
+                    <div className="moderation-action-buttons">
+                      {report.allowed_transitions.map((nextStatus) => (
+                        <button
+                          className="button button-outline"
+                          key={nextStatus}
+                          type="button"
+                          onClick={() => void handleStatusTransition(report.id, nextStatus)}
+                          disabled={updatingReportId !== null}
+                        >
+                          {updatingReportId === report.id
+                            ? 'Updating…'
+                            : `Mark ${getInfrastructureReportStatusLabel(nextStatus).toLowerCase()}`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="moderation-publication">
+                  <span>{report.is_public ? 'Published publicly' : 'Private report'}</span>
+                  {canPublish && report.publication_eligible && (
+                    <button
+                      className="button button-orange"
+                      type="button"
+                      onClick={() => void handlePublicationChange(report.id, !report.is_public)}
+                      disabled={updatingReportId !== null}
+                    >
+                      {updatingReportId === report.id
+                        ? 'Updating…'
+                        : report.is_public
+                          ? 'Remove from public listings'
+                          : 'Publish report'}
+                    </button>
+                  )}
+                  {canPublish && !report.publication_eligible && report.status === 'rejected' && (
+                    <span>Rejected reports cannot be published.</span>
+                  )}
+                  {canPublish
+                    && !report.publication_eligible
+                    && report.status !== 'rejected' && (
+                    <span>Publication available after verification.</span>
+                  )}
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

@@ -36,6 +36,11 @@ REPORT_STATUS_TRANSITIONS = {
         InfrastructureReport.Status.RESOLVED,
     }),
 }
+PUBLICATION_ELIGIBLE_STATUSES = frozenset({
+    InfrastructureReport.Status.VERIFIED,
+    InfrastructureReport.Status.REFERRED,
+    InfrastructureReport.Status.RESOLVED,
+})
 
 
 class ReportImageField(serializers.ImageField):
@@ -264,6 +269,59 @@ class CitizenInfrastructureReportSerializer(PublicInfrastructureReportSerializer
 
     class Meta(PublicInfrastructureReportSerializer.Meta):
         fields = PublicInfrastructureReportSerializer.Meta.fields + ('status_history',)
+
+
+class InfrastructureReportModerationSerializer(PublicInfrastructureReportSerializer):
+    is_public = serializers.BooleanField(read_only=True)
+    status_history = InfrastructureReportStatusHistorySerializer(many=True, read_only=True)
+    allowed_transitions = serializers.SerializerMethodField()
+    publication_eligible = serializers.SerializerMethodField()
+
+    class Meta(PublicInfrastructureReportSerializer.Meta):
+        fields = PublicInfrastructureReportSerializer.Meta.fields + (
+            'is_public',
+            'status_history',
+            'allowed_transitions',
+            'publication_eligible',
+        )
+
+    def get_allowed_transitions(self, report):
+        allowed_statuses = REPORT_STATUS_TRANSITIONS.get(report.status, frozenset())
+        return [
+            choice[0]
+            for choice in InfrastructureReport.Status.choices
+            if choice[0] in allowed_statuses
+        ]
+
+    def get_publication_eligible(self, report):
+        return report.status in PUBLICATION_ELIGIBLE_STATUSES
+
+
+class InfrastructureReportPublicationSerializer(serializers.ModelSerializer):
+    is_public = serializers.BooleanField(required=True)
+
+    class Meta:
+        model = InfrastructureReport
+        fields = ('is_public',)
+
+    def to_internal_value(self, data):
+        unexpected_fields = set(data) - {'is_public'}
+        if unexpected_fields:
+            raise serializers.ValidationError(
+                {field: 'Unexpected field.' for field in sorted(unexpected_fields)}
+            )
+        return super().to_internal_value(data)
+
+    def validate_is_public(self, is_public):
+        if (
+            is_public
+            and self.instance is not None
+            and self.instance.status not in PUBLICATION_ELIGIBLE_STATUSES
+        ):
+            raise serializers.ValidationError(
+                'Only verified, referred, or resolved reports can be published.'
+            )
+        return is_public
 
 
 class InfrastructureReportStatusTransitionSerializer(serializers.Serializer):
