@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ApiError, getCurrentUser, refreshCsrfToken, signIn, signOut } from './api'
-import type { AuthUser } from './api'
+import {
+  ApiError,
+  getCurrentUser,
+  refreshCsrfToken,
+  signIn,
+  signOut,
+  updateProfile as saveProfile,
+} from './api'
+import type { AuthUser, ProfileInput } from './api'
 import { AuthContext } from './context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -38,6 +45,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null)
   }, [])
 
+  const updateAccountProfile = useCallback(async (input: ProfileInput) => {
+    const account = await saveProfile(input)
+    setUser(account)
+    setError(null)
+  }, [])
+
   useEffect(() => {
     let active = true
 
@@ -69,8 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, loading, error, refresh, login, logout }),
-    [user, loading, error, refresh, login, logout],
+    () => ({ user, loading, error, refresh, login, logout, updateProfile: updateAccountProfile }),
+    [user, loading, error, refresh, login, logout, updateAccountProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

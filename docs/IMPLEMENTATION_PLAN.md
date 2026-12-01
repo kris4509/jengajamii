@@ -2,9 +2,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 3 - Authentication and User Management
+- **Current phase:** Phase 4 - Infrastructure Watch
 - **Repository state:** Git initialized and connected to GitHub
-- **Overall completion estimate:** 16%
+- **Overall completion estimate:** 20%
 
 ## Phase 0 - Project Discovery and Planning
 
@@ -42,11 +42,10 @@
 - [x] Reject role fields during public registration; assign citizen role server-side.
 - [x] Implement CSRF-protected session login and logout.
 - [x] Implement authenticated current-user API and account page.
-- [x] Add backend tests for role escalation, password hashing, login, logout and CSRF.
-- [ ] Add password recovery and password change.
-- [ ] Add profile editing.
-- [ ] Add organisation registration and verification workflow.
-- [ ] Add administrative user/role management and field-verifier assignment.
+- [x] Implement profile editing for first name, last name and phone number only.
+- [x] Implement generic password-reset requests and single-use token confirmation.
+- [x] Provide administrative role assignment through Django admin.
+- [x] Add tests for role escalation, password hashing, login, logout, CSRF, password reset and profile update restrictions.
 
 ## Phase 4 - Infrastructure Watch
 
@@ -61,6 +60,7 @@
 ## Phase 5 - Organisations and Community Aid
 
 - [ ] Implement organisation profiles and verification workflow.
+- [ ] Implement organisation registration and verification review.
 - [ ] Build organisation dashboard.
 - [ ] Implement campaign creation, editing and approval.
 - [ ] Build public campaign listing and details.

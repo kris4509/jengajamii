@@ -53,11 +53,19 @@ The API currently provides:
 - `POST /api/v1/auth/register/`
 - `POST /api/v1/auth/login/`
 - `GET /api/v1/auth/me/`
+- `PATCH /api/v1/auth/me/`
 - `POST /api/v1/auth/logout/`
+- `POST /api/v1/auth/password-reset/`
+- `POST /api/v1/auth/password-reset/confirm/`
 
 Create administrative accounts with `python manage.py createsuperuser`. Public registration
 always creates a citizen; organisation verification and field-verifier assignment are not
 implemented yet.
+Password recovery uses expiring, single-use Django tokens and returns the same request
+response whether or not an account exists. In development, reset links are printed by
+Django's console email backend. Configure `FRONTEND_URL` and a production email backend for
+deployment. Profile editing is limited to the user's name and phone number; email and role are
+not editable through that endpoint.
 
 The scaffold is still in development configuration. Set a production secret key, HTTPS
 redirect/HSTS policy and a real email backend before deployment; `manage.py check --deploy`

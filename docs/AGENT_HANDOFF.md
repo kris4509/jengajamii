@@ -20,27 +20,27 @@ JengaJamii is an independent community platform for infrastructure reporting and
 
 ## 4. Current implementation status
 
-Phase 3 citizen authentication foundation is implemented. Phase 2 public listings and several Phase 3 account workflows remain incomplete.
+Phase 3 citizen account workflows are complete for registration, session authentication, password recovery and profile editing. Phase 4 Infrastructure Watch is now the next development phase. Some Phase 2 public data pages remain incomplete.
 
 ## 5. Completed features
 
-Responsive branded homepage and module navigation. Citizen registration, email login, server-side sessions, logout, CSRF token endpoint and authenticated current-user account page are implemented and covered by tests.
+Responsive branded homepage and module navigation. Citizen registration, email login, server-side sessions, logout, CSRF protection, authenticated current-user account page, profile editing and single-use password reset links are implemented and covered by tests.
 
 ## 6. Incomplete features
 
-Password recovery, profile edits, organisation onboarding, role administration, reports, campaigns and contributions remain incomplete.
+Infrastructure report/location models and reporting workflow, public listing pages, organisation verification/onboarding, campaigns and contributions remain incomplete.
 
 ## 7. Current task
 
-Continue account workflows or proceed to Infrastructure Watch after reviewing `docs/IMPLEMENTATION_PLAN.md`.
+Create Infrastructure Watch models for categories, Kenyan administrative locations and infrastructure reports.
 
 ## 8. Known bugs
 
-No critical application bug is confirmed. The report submission route remains informational; organisation and field-verifier roles have no onboarding workflow yet. Production deployment checks still need real mail, secret-key and HTTPS/HSTS configuration.
+No critical application bug is confirmed. The report submission route remains informational. Password-reset emails use the development console backend. Production deployment checks need real mail, secret-key and HTTPS/HSTS configuration.
 
 ## 9. Important technical decisions
 
-See `docs/DECISIONS.md` and `docs/ARCHITECTURE.md`. Authentication uses Django session cookies and CSRF, not local-storage tokens. Public signup creates citizen accounts only.
+See `docs/DECISIONS.md` and `docs/ARCHITECTURE.md`. Authentication uses Django session cookies and CSRF, not local-storage tokens. Public signup creates citizen accounts only. Password recovery uses Django's expiry-checked reset tokens and a generic request response.
 
 ## 10. Database setup
 
@@ -69,7 +69,7 @@ Create an admin account with `python manage.py createsuperuser`.
 
 ## 13. Environment variables
 
-Use the `.env.example` files. Never commit actual secrets. Frontend requests use cookies; production requires same-site deployment plus correctly configured CORS and CSRF trusted origins.
+Use the `.env.example` files. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for password-reset links. Never commit actual secrets. Production requires a real mail backend, same-site frontend/API deployment, and correctly configured CORS/CSRF, HTTPS, secret-key and HSTS settings.
 
 ## 14. Tests
 
@@ -78,4 +78,4 @@ Use the `.env.example` files. Never commit actual secrets. Frontend requests use
 
 ## 15. Exact next task
 
-Implement password recovery with Django reset tokens and the development console email backend, then add focused tests. Organisation registration belongs with organisation verification, not as unverified standalone signup.
+Create and test Infrastructure Watch models for report categories, Kenyan administrative locations and infrastructure reports.

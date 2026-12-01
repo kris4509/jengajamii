@@ -48,9 +48,12 @@ false. Use a same-site deployment or reverse proxy for the frontend and API; con
 trusted CSRF origins when separating their origins.
 
 Current account endpoints are mounted under `/api/v1/auth/`: `csrf/`, `register/`, `login/`,
-`me/` and `logout/`. Public registration is restricted to the citizen role. Elevated roles
-must be assigned administratively; administrator superusers are created with
-`createsuperuser`.
+`me/`, `logout/`, `password-reset/` and `password-reset/confirm/`. Profile updates are limited
+to first name, last name and phone number. Password recovery uses Django's expiring token
+generator, sends a frontend link through the configured mailer, and returns a generic request
+response to avoid disclosing whether an email is registered. Public registration is restricted
+to the citizen role. Elevated roles must be assigned administratively; administrator
+superusers are created with `createsuperuser`.
 
 ## Database relationships
 

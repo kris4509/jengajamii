@@ -7,6 +7,12 @@ export interface AuthUser {
   role: 'citizen' | 'organisation' | 'field_verifier' | 'administrator'
 }
 
+export interface ProfileInput {
+  first_name: string
+  last_name: string
+  phone_number: string
+}
+
 interface ApiErrorBody {
   detail?: string
   [key: string]: unknown
@@ -121,8 +127,31 @@ export function getCurrentUser(): Promise<AuthUser> {
   return request<AuthUser>('me/')
 }
 
+export function updateProfile(input: ProfileInput): Promise<AuthUser> {
+  return request<AuthUser>('me/', { method: 'PATCH', body: input })
+}
+
 export function signOut(): Promise<void> {
   return request<void>('logout/', { method: 'POST' })
+}
+
+export function requestPasswordReset(email: string): Promise<{ detail: string }> {
+  return request<{ detail: string }>('password-reset/', {
+    method: 'POST',
+    body: { email },
+  })
+}
+
+export function confirmPasswordReset(input: {
+  uid: string
+  token: string
+  password: string
+  password_confirm: string
+}): Promise<{ detail: string }> {
+  return request<{ detail: string }>('password-reset/confirm/', {
+    method: 'POST',
+    body: input,
+  })
 }
 
 export function formatApiError(error: unknown): string {

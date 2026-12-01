@@ -41,3 +41,9 @@
 - **Decision:** Public signup creates citizen accounts only; role input is rejected.
 - **Reason:** Organisation accounts require a separate profile and verification workflow, while administrative and field-verifier roles must not be self-assigned.
 - **Consequences:** Organisation onboarding and field-verifier assignment remain in later phases.
+
+### Password recovery
+
+- **Decision:** Use Django's expiring, single-use password reset tokens and the configured email backend. Return a generic response for all valid reset requests.
+- **Reason:** Avoid disclosing whether an email address has an account and rely on Django's maintained token/password mechanisms.
+- **Consequences:** The frontend URL and email backend must be configured for deployment; development uses the console backend.

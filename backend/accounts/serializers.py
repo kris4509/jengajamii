@@ -12,6 +12,17 @@ class LoginInput(TypedDict):
     password: str
 
 
+class PasswordResetRequestInput(TypedDict):
+    email: str
+
+
+class PasswordResetConfirmInput(TypedDict):
+    uid: str
+    token: str
+    password: str
+    password_confirm: str
+
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -72,3 +83,41 @@ class LoginSerializer(serializers.Serializer):
 
     email = serializers.EmailField()
     password = serializers.CharField(trim_whitespace=False, write_only=True)
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    validated_data: PasswordResetRequestInput
+
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    validated_data: PasswordResetConfirmInput
+
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+    password_confirm = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        if attrs['password'] != attrs['password_confirm']:
+            raise serializers.ValidationError({'password_confirm': 'Passwords do not match.'})
+        try:
+            validate_password(attrs['password'])
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({'password': error.messages}) from error
+        return attrs
+
+
+class ProfileUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ('first_name', 'last_name', 'phone_number')
+
+    def to_internal_value(self, data):
+        unknown_fields = set(data) - set(self.fields)
+        if unknown_fields:
+            raise serializers.ValidationError(
+                {field: 'Unexpected field.' for field in sorted(unknown_fields)}
+            )
+        return super().to_internal_value(data)

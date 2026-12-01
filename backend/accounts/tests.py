@@ -1,6 +1,9 @@
 import json
+from urllib.parse import parse_qs, urlsplit
 
 from django.test import Client, TestCase
+from django.core import mail
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -199,3 +202,188 @@ class AuthenticationCsrfTests(TestCase):
             HTTP_X_CSRFTOKEN=csrf_token,
         )
         self.assertEqual(accepted.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_password_reset_endpoints_require_csrf_token(self):
+        client = Client(enforce_csrf_checks=True)
+        csrf_response = client.get(reverse('accounts:csrf'))
+        csrf_token = csrf_response.json()['csrfToken']
+
+        reset_request_data = json.dumps({'email': 'unknown@example.org'})
+        rejected_request = client.post(
+            reverse('accounts:password-reset'),
+            data=reset_request_data,
+            content_type='application/json',
+        )
+        self.assertEqual(rejected_request.status_code, status.HTTP_403_FORBIDDEN)
+
+        accepted_request = client.post(
+            reverse('accounts:password-reset'),
+            data=reset_request_data,
+            content_type='application/json',
+            HTTP_X_CSRFTOKEN=csrf_token,
+        )
+        self.assertEqual(accepted_request.status_code, status.HTTP_200_OK)
+
+        reset_confirm_data = json.dumps(
+            {
+                'uid': 'invalid',
+                'token': 'invalid',
+                'password': 'New-strong-password-2026',
+                'password_confirm': 'New-strong-password-2026',
+            }
+        )
+        rejected_confirm = client.post(
+            reverse('accounts:password-reset-confirm'),
+            data=reset_confirm_data,
+            content_type='application/json',
+        )
+        self.assertEqual(rejected_confirm.status_code, status.HTTP_403_FORBIDDEN)
+
+
+@override_settings(
+    FRONTEND_URL='https://jengajamii.example',
+    MAILERS={'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBackend'}},
+)
+class PasswordRecoveryApiTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email='recovery@example.org',
+            password='Old-strong-password-42',
+        )
+
+    def test_password_reset_is_non_enumerating_and_token_is_single_use(self):
+        existing_response = self.client.post(
+            reverse('accounts:password-reset'),
+            {'email': self.user.email},
+            format='json',
+        )
+        unknown_response = self.client.post(
+            reverse('accounts:password-reset'),
+            {'email': 'unknown@example.org'},
+            format='json',
+        )
+
+        self.assertEqual(existing_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(existing_response.json(), unknown_response.json())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+
+        reset_link = next(
+            part for part in mail.outbox[0].body.split() if part.startswith('https://')
+        )
+        self.assertEqual(urlsplit(reset_link).netloc, 'jengajamii.example')
+        query = parse_qs(urlsplit(reset_link).query)
+        reset_data = {
+            'uid': query['uid'][0],
+            'token': query['token'][0],
+            'password': 'New-strong-password-2026',
+            'password_confirm': 'New-strong-password-2026',
+        }
+
+        reset_response = self.client.post(
+            reverse('accounts:password-reset-confirm'),
+            reset_data,
+            format='json',
+        )
+        self.assertEqual(reset_response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('New-strong-password-2026'))
+        self.assertFalse(self.user.check_password('Old-strong-password-42'))
+
+        replay_response = self.client.post(
+            reverse('accounts:password-reset-confirm'),
+            reset_data,
+            format='json',
+        )
+        self.assertEqual(replay_response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_password_reset_rejects_mismatched_passwords_and_invalid_tokens(self):
+        mismatch_response = self.client.post(
+            reverse('accounts:password-reset-confirm'),
+            {
+                'uid': 'not-a-real-user',
+                'token': 'invalid',
+                'password': 'New-strong-password-2026',
+                'password_confirm': 'Different-password-2026',
+            },
+            format='json',
+        )
+        self.assertEqual(mismatch_response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        invalid_response = self.client.post(
+            reverse('accounts:password-reset-confirm'),
+            {
+                'uid': 'not-a-real-user',
+                'token': 'invalid',
+                'password': 'New-strong-password-2026',
+                'password_confirm': 'New-strong-password-2026',
+            },
+            format='json',
+        )
+        self.assertEqual(invalid_response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ProfileUpdateApiTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email='profile@example.org',
+            password='A-strong-password-42',
+            first_name='Initial',
+            last_name='Citizen',
+        )
+        self.client.force_login(self.user)
+
+    def test_authenticated_user_can_update_profile_fields(self):
+        response = self.client.patch(
+            reverse('accounts:me'),
+            {
+                'first_name': 'Updated',
+                'last_name': 'Name',
+                'phone_number': '+254700000000',
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, 'Updated')
+        self.assertEqual(self.user.last_name, 'Name')
+        self.assertEqual(self.user.phone_number, '+254700000000')
+        self.assertEqual(response.json()['email'], self.user.email)
+
+    def test_profile_update_rejects_email_and_role_changes(self):
+        response = self.client.patch(
+            reverse('accounts:me'),
+            {
+                'email': 'changed@example.org',
+                'role': User.Role.ADMINISTRATOR,
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, 'profile@example.org')
+        self.assertEqual(self.user.role, User.Role.CITIZEN)
+
+    def test_profile_update_requires_csrf_token(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        csrf_response = client.get(reverse('accounts:csrf'))
+        csrf_token = csrf_response.json()['csrfToken']
+        profile_data = json.dumps({'first_name': 'Updated'})
+
+        rejected = client.patch(
+            reverse('accounts:me'),
+            data=profile_data,
+            content_type='application/json',
+        )
+        self.assertEqual(rejected.status_code, status.HTTP_403_FORBIDDEN)
+
+        accepted = client.patch(
+            reverse('accounts:me'),
+            data=profile_data,
+            content_type='application/json',
+            HTTP_X_CSRFTOKEN=csrf_token,
+        )
+        self.assertEqual(accepted.status_code, status.HTTP_200_OK)

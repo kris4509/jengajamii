@@ -6,10 +6,10 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Current development status
 
-- **Current phase:** Phase 3 - Authentication and User Management
-- **Last completed task:** Citizen registration, session authentication and account view
-- **Current task:** Complete remaining account workflows, then Infrastructure Watch
-- **Overall completion estimate:** 16%
+- **Current phase:** Phase 4 - Infrastructure Watch
+- **Last completed task:** Citizen account registration, login, recovery and profile management
+- **Current task:** Build Infrastructure Watch data models and reporting API
+- **Overall completion estimate:** 20%
 
 ## Completed functionality
 
@@ -18,21 +18,22 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Responsive branded homepage and module navigation.
 - Custom email-based user model with citizen, organisation, field-verifier and administrator roles.
 - Citizen registration, login, logout and authenticated current-user API.
-- CSRF-protected login/registration and secure Django password hashing.
-- Protected account page with session persistence.
-- Authentication API tests, migrations, frontend build/lint verification and clean Python diagnostics.
+- CSRF-protected session authentication and secure Django password hashing.
+- Profile editing for first name, last name and phone number; email and role remain immutable through the user endpoint.
+- Generic password-reset requests, emailed frontend link and single-use password reset tokens.
+- Django admin role assignment and a protected citizen account page.
+- Sixteen backend account tests, frontend build/lint verification and clean Python diagnostics.
 
 ## In-progress functionality
 
-- Phase 3 account and role workflows are partially complete.
-- Public content pages and data-driven APIs remain in progress.
+- Infrastructure Watch phase has started; report and location models/APIs remain to be implemented.
+- Some public content pages and data-driven APIs remain in progress.
 
 ## Outstanding functionality
 
-- Password recovery and profile editing.
-- Organisation onboarding and verification; field-verifier assignment.
+- Infrastructure reports, image upload, status history, maps, moderation and verification.
+- Organisation onboarding and verification; field-verifier assignment workflow.
 - Public report/campaign listings, Explore Communities, Impact and Help pages.
-- Infrastructure reporting, moderation and verification.
 - Campaigns, contributions, transparency, AI, notifications and deployment.
 
 ## Known issues and limitations
@@ -40,10 +41,10 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - PostgreSQL/PostGIS is not yet configured.
 - The earlier generated SQLite database predates the custom user model; the current local setup uses `jengajamii.sqlite3`.
 - Demonstration accounts and seed data do not exist.
-- Organisation and field-verifier role records have no onboarding or authorization workflows yet.
+- Password reset email uses the development console backend until production mail is configured.
+- `python manage.py check --deploy` is not production-ready yet: email, secret-key and HTTPS/HSTS settings need deployment configuration.
 - The report submission route remains informational until Infrastructure Watch is implemented.
-- `python manage.py check --deploy` is not production-ready yet: the console email backend and HTTPS/HSTS/secret-key deployment configuration need to be set.
 
 ## Next recommended action
 
-Implement the password-recovery flow with Django's reset tokens and development console email backend, then add focused tests.
+Create and test Infrastructure Watch models for report categories, Kenyan administrative locations and infrastructure reports.
