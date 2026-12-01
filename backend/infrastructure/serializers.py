@@ -252,6 +252,20 @@ class PublicInfrastructureReportSerializer(serializers.ModelSerializer):
         return report.ward.subcounty.county.name if report.ward else None
 
 
+class InfrastructureReportStatusHistorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InfrastructureReportStatusHistory
+        fields = ('previous_status', 'new_status', 'note', 'changed_at')
+        read_only_fields = fields
+
+
+class CitizenInfrastructureReportSerializer(PublicInfrastructureReportSerializer):
+    status_history = InfrastructureReportStatusHistorySerializer(many=True, read_only=True)
+
+    class Meta(PublicInfrastructureReportSerializer.Meta):
+        fields = PublicInfrastructureReportSerializer.Meta.fields + ('status_history',)
+
+
 class InfrastructureReportStatusTransitionSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=InfrastructureReport.Status.choices)
     note = serializers.CharField(required=False, allow_blank=True, default='')

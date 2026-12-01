@@ -1247,6 +1247,124 @@
   cursor: pointer;
 }
 
+.citizen-reports {
+  margin: 32px 0;
+}
+
+.citizen-reports-heading,
+.citizen-report-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.citizen-reports-heading {
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.citizen-reports-heading h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 22px;
+}
+
+.citizen-reports-heading > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.citizen-report-list {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.citizen-report-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #fbfcfd;
+}
+
+.citizen-report-card .eyebrow {
+  margin-bottom: 6px;
+}
+
+.citizen-report-card h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 19px;
+}
+
+.citizen-report-description {
+  margin: 14px 0;
+  color: #435367;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.citizen-report-meta {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.citizen-report-meta div {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 12px;
+}
+
+.citizen-report-meta dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.citizen-report-meta dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.citizen-report-history {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.citizen-report-history h4 {
+  margin: 0 0 12px;
+  color: var(--navy);
+  font-size: 14px;
+}
+
+.citizen-report-history ol {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.citizen-report-history li {
+  padding-left: 4px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.citizen-report-history li p {
+  margin: 4px 0;
+  color: #435367;
+}
+
+.citizen-report-history time {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .account-details {
   display: grid;
   gap: 0;
@@ -1333,6 +1451,15 @@
 
   .account-details div {
     grid-template-columns: 1fr;
+  }
+
+  .citizen-report-card-heading {
+    flex-direction: column;
+  }
+
+  .citizen-report-meta div {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 
   .infrastructure-browse-section,

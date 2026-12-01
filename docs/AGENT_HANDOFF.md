@@ -21,7 +21,7 @@ JengaJamii is an independent community platform for infrastructure reporting and
 
 ## 4. Current implementation status
 
-Phase 3 citizen account workflows are complete for registration, session authentication, password recovery and profile editing. Phase 4 Infrastructure Watch models, authenticated report submission, controlled status transitions and public approved-report browsing are implemented. Some Phase 2 public data pages remain incomplete.
+Phase 3 citizen account workflows are complete for registration, session authentication, password recovery and profile editing. Phase 4 Infrastructure Watch models, authenticated report submission, controlled status transitions, public approved-report browsing and the owner-only citizen report dashboard are implemented. Some Phase 2 public data pages remain incomplete.
 
 ## 5. Completed features
 
@@ -30,18 +30,19 @@ Infrastructure categories, county/sub-county/ward locations, reports, generated 
 Authenticated report creation validates input, records the initial status event and accepts up to five JPEG/PNG/WebP images at 5 MiB each.
 Only field verifiers and administrators can transition report status; each allowed change atomically updates the report and records its actor and optional note.
 Public report search, filtering, details and map markers only include explicitly published reports; public responses do not include reporter details or image URLs.
+Authenticated citizens can view only their own reports, including private submissions and status history; the dashboard response omits reporter details and image URLs.
 
 ## 6. Incomplete features
 
-Citizen-owned report dashboards, moderation and verification, organisation onboarding, campaigns and contributions remain incomplete.
+Moderation and verification, organisation onboarding, campaigns and contributions remain incomplete.
 
 ## 7. Current task
 
-Build a citizen-owned report listing and dashboard using the existing report and status-history records. Load categories and administrative locations only from a maintained reference-data source.
+Implement administrator moderation and publication controls for Infrastructure Watch reports. Keep private submissions excluded from public reads until explicitly published.
 
 ## 8. Known bugs
 
-No critical application bug is confirmed. The report submission route remains informational. Password-reset emails use the development console backend. Production deployment checks need real mail, secret-key and HTTPS/HSTS configuration.
+No critical application bug is confirmed. Password-reset emails use the development console backend. Production deployment checks need real mail, secret-key and HTTPS/HSTS configuration.
 
 ## 9. Important technical decisions
 
@@ -83,4 +84,4 @@ Use the `.env.example` files. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for pa
 
 ## 15. Exact next task
 
-Implement and test a citizen-owned report dashboard with private report details and status history.
+Implement and test administrator moderation and publication controls for Infrastructure Watch reports.

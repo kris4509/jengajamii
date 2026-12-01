@@ -53,7 +53,7 @@
 - [x] Implement authenticated report submission, validation and image uploads.
 - [x] Record controlled report status transitions with the acting user and history entry.
 - [x] Build public report listing, detail, search, filters and map for approved reports.
-- [ ] Build citizen report dashboard.
+- [x] Build citizen report dashboard with private report details and status history.
 - [ ] Implement admin moderation, verification and referral.
 - [ ] Test the complete reporting workflow and ownership permissions.
 

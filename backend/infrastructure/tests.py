@@ -496,6 +496,70 @@ class InfrastructureApiTests(APITestCase):
         )
         self.assertEqual(invalid_response.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_citizen_report_dashboard_shows_only_owned_reports_and_status_history(self):
+        private_report = self.create_report_with_initial_history()
+        public_report = self.create_report_with_initial_history(is_public=True)
+        verifier = User.objects.create_user(
+            email='dashboard-verifier@example.org',
+            password='A-strong-password-42',
+            role=User.Role.FIELD_VERIFIER,
+        )
+        private_report.status = InfrastructureReport.Status.UNDER_REVIEW
+        private_report.save(update_fields=('status',))
+        InfrastructureReportStatusHistory.objects.create(
+            report=private_report,
+            previous_status=InfrastructureReport.Status.SUBMITTED,
+            new_status=InfrastructureReport.Status.UNDER_REVIEW,
+            changed_by=verifier,
+            note='Review started.',
+        )
+        other_reporter = User.objects.create_user(
+            email='other-dashboard-reporter@example.org',
+            password='A-strong-password-42',
+        )
+        other_report = InfrastructureReport.objects.create(
+            reporter=other_reporter,
+            category=self.category,
+            ward=self.ward,
+            title='Another citizen report',
+            description='This report belongs to another citizen.',
+        )
+        InfrastructureReportStatusHistory.objects.create(
+            report=other_report,
+            new_status=InfrastructureReport.Status.SUBMITTED,
+            changed_by=other_reporter,
+            note='Report submitted.',
+        )
+        InfrastructureReportImage.objects.create(
+            report=private_report,
+            image=self.image_upload(),
+        )
+
+        response = cast(
+            Response,
+            self.api_client.get(reverse('infrastructure:my-report-list')),
+        )
+        anonymous_response = cast(
+            Response,
+            APIClient().get(reverse('infrastructure:my-report-list')),
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        reports = response_list(response)
+        reports_by_id = {report['id']: report for report in reports}
+        self.assertEqual(set(reports_by_id), {private_report.pk, public_report.pk})
+        private_data = reports_by_id[private_report.pk]
+        self.assertEqual(private_data['status'], InfrastructureReport.Status.UNDER_REVIEW)
+        self.assertNotIn('reporter', private_data)
+        self.assertNotIn('images', private_data)
+        history = cast(list[dict[str, object]], private_data['status_history'])
+        self.assertEqual(len(history), 2)
+        self.assertEqual(history[0]['new_status'], InfrastructureReport.Status.SUBMITTED)
+        self.assertEqual(history[1]['previous_status'], InfrastructureReport.Status.SUBMITTED)
+        self.assertEqual(history[1]['new_status'], InfrastructureReport.Status.UNDER_REVIEW)
+        self.assertEqual(history[1]['note'], 'Review started.')
+        self.assertEqual(anonymous_response.status_code, status.HTTP_403_FORBIDDEN)
+
     def test_field_verifier_and_administrator_transitions_record_actor_and_history(self):
         report = self.create_report_with_initial_history()
         transition_url = reverse('infrastructure:report-status', args=(report.pk,))

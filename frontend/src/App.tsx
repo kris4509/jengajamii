@@ -8,6 +8,7 @@ import { AuthProvider } from './auth/AuthContext'
 import {
   confirmPasswordReset,
   formatApiError,
+  getCitizenInfrastructureReports,
   getCounties,
   getInfrastructureCategories,
   getPublicInfrastructureReport,
@@ -19,6 +20,7 @@ import {
   submitInfrastructureReport,
 } from './auth/api'
 import type {
+  CitizenInfrastructureReport,
   CountyOption,
   CreatedInfrastructureReport,
   InfrastructureReportFilters,
@@ -438,6 +440,13 @@ function getInfrastructureReportLocation(report: PublicInfrastructureReport) {
 
 function formatReportDate(value: string) {
   return new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(value))
+}
+
+function formatReportTimestamp(value: string) {
+  return new Intl.DateTimeFormat('en-KE', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(value))
 }
 
 function InfrastructureReportMap({ reports }: { reports: PublicInfrastructureReport[] }) {
@@ -1332,6 +1341,9 @@ function ResetPasswordPage() {
 function AccountDashboard() {
   const { user, logout, updateProfile } = useAuth()
   const navigate = useNavigate()
+  const [reports, setReports] = useState<CitizenInfrastructureReport[]>([])
+  const [reportsError, setReportsError] = useState<string | null>(null)
+  const [loadingReports, setLoadingReports] = useState(true)
   const [profile, setProfile] = useState(() => ({
     first_name: user?.first_name ?? '',
     last_name: user?.last_name ?? '',
@@ -1342,6 +1354,24 @@ function AccountDashboard() {
   const [profileSaved, setProfileSaved] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [savingProfile, setSavingProfile] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    getCitizenInfrastructureReports()
+      .then((loadedReports) => {
+        if (active) setReports(loadedReports)
+      })
+      .catch((reason: unknown) => {
+        if (active) setReportsError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoadingReports(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   if (!user) return <Navigate to="/login" replace />
 
@@ -1379,7 +1409,7 @@ function AccountDashboard() {
         <div className="container account-panel">
           <p className="eyebrow">YOUR JENGAJAMII ACCOUNT</p>
           <h1>Welcome, {user.first_name}</h1>
-          <p className="account-lead">Your account is ready. More dashboard tools will appear as the platform workflows are added.</p>
+          <p className="account-lead">Manage your profile and follow the progress of your infrastructure reports.</p>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="profile-editor">
             <h2>Edit profile</h2>
@@ -1425,6 +1455,64 @@ function AccountDashboard() {
             <div><dt>Account type</dt><dd>{user.role.replace('_', ' ')}</dd></div>
             {user.phone_number && <div><dt>Phone</dt><dd>{user.phone_number}</dd></div>}
           </dl>
+          <section className="citizen-reports" aria-labelledby="citizen-reports-title">
+            <div className="citizen-reports-heading">
+              <h2 id="citizen-reports-title">My infrastructure reports</h2>
+              {!loadingReports && !reportsError && (
+                <span>{reports.length} {reports.length === 1 ? 'report' : 'reports'}</span>
+              )}
+            </div>
+            {loadingReports && <p className="report-loading" role="status">Loading your reports…</p>}
+            {reportsError && <p className="form-error" role="alert">{reportsError}</p>}
+            {!loadingReports && !reportsError && reports.length === 0 && (
+              <div className="report-empty-state" role="status">
+                <h3>No reports yet</h3>
+                <p>Reports you submit will appear here with their review history.</p>
+                <Link className="button button-orange" to="/infrastructure/report">Submit a report</Link>
+              </div>
+            )}
+            {reports.length > 0 && (
+              <ul className="citizen-report-list">
+                {reports.map((report) => (
+                  <li key={report.id}>
+                    <article className="citizen-report-card">
+                      <div className="citizen-report-card-heading">
+                        <div>
+                          <p className="eyebrow">{report.reference} · {report.category_name}</p>
+                          <h3>{report.title}</h3>
+                        </div>
+                        <span className={`report-status-badge report-status-${report.status}`}>
+                          {getInfrastructureReportStatusLabel(report.status)}
+                        </span>
+                      </div>
+                      <p className="citizen-report-description">{report.description}</p>
+                      <dl className="citizen-report-meta">
+                        <div><dt>Location</dt><dd>{getInfrastructureReportLocation(report)}</dd></div>
+                        <div><dt>Submitted</dt><dd>{formatReportDate(report.submitted_at)}</dd></div>
+                      </dl>
+                      <section className="citizen-report-history" aria-label={`Status history for ${report.reference}`}>
+                        <h4>Status history</h4>
+                        <ol>
+                          {report.status_history.map((entry, index) => (
+                            <li key={`${entry.changed_at}-${entry.new_status}-${index}`}>
+                              <div>
+                                <strong>{getInfrastructureReportStatusLabel(entry.new_status)}</strong>
+                                {entry.previous_status && (
+                                  <span> from {getInfrastructureReportStatusLabel(entry.previous_status)}</span>
+                                )}
+                              </div>
+                              <p>{entry.note || 'Status updated.'}</p>
+                              <time dateTime={entry.changed_at}>{formatReportTimestamp(entry.changed_at)}</time>
+                            </li>
+                          ))}
+                        </ol>
+                      </section>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
           <button className="button button-outline" type="button" onClick={() => void handleSignOut()} disabled={submitting}>
             {submitting ? 'Signing out…' : 'Sign out'}
           </button>

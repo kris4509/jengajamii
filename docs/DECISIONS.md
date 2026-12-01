@@ -65,3 +65,9 @@
 - **Decision:** Public listing, search, filters, details and map markers include only reports explicitly marked public. Public responses omit reporter details and image URLs; coordinates are used only for published map markers.
 - **Reason:** Keep unreviewed submissions private and limit public exposure to content approved for publication.
 - **Consequences:** Public listings may be empty until a moderation workflow publishes reports. Citizen-owned report history remains available only through a separate authenticated dashboard.
+
+### Citizen-owned Infrastructure Watch dashboard
+
+- **Decision:** An authenticated user's report dashboard includes only reports they submitted, including private reports, with their status history. It omits reporter identity and image URLs.
+- **Reason:** Let reporters follow their submissions without exposing unreviewed reports to other users or the public.
+- **Consequences:** The API filters by the authenticated user on the server; public report responses remain limited to explicitly published records.

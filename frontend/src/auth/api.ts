@@ -72,6 +72,17 @@ export interface PublicInfrastructureReport {
   submitted_at: string
 }
 
+export interface InfrastructureReportStatusHistory {
+  previous_status: InfrastructureReportStatus | ''
+  new_status: InfrastructureReportStatus
+  note: string
+  changed_at: string
+}
+
+export interface CitizenInfrastructureReport extends PublicInfrastructureReport {
+  status_history: InfrastructureReportStatusHistory[]
+}
+
 export interface InfrastructureReportFilters {
   search?: string
   category?: string
@@ -265,6 +276,10 @@ export function getPublicInfrastructureReports(
 
 export function getPublicInfrastructureReport(reportId: number): Promise<PublicInfrastructureReport> {
   return request<PublicInfrastructureReport>(apiUrl, `infrastructure/reports/${reportId}/`)
+}
+
+export function getCitizenInfrastructureReports(): Promise<CitizenInfrastructureReport[]> {
+  return request<CitizenInfrastructureReport[]>(apiUrl, 'infrastructure/my-reports/')
 }
 
 export function submitInfrastructureReport(formData: FormData): Promise<CreatedInfrastructureReport> {

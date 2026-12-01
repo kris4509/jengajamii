@@ -21,6 +21,7 @@ from .models import (
     Ward,
 )
 from .serializers import (
+    CitizenInfrastructureReportSerializer,
     CountySerializer,
     InfrastructureCategorySerializer,
     InfrastructureReportCreateSerializer,
@@ -136,6 +137,19 @@ class PublicInfrastructureReportDetailView(generics.RetrieveAPIView):
         'category',
         'ward__subcounty__county',
     )
+
+
+class CitizenInfrastructureReportListView(generics.ListAPIView):
+    permission_classes = (IsAuthenticated,)
+    serializer_class = CitizenInfrastructureReportSerializer
+
+    def get_queryset(self):
+        return InfrastructureReport.objects.filter(
+            reporter=self.request.user,
+        ).select_related(
+            'category',
+            'ward__subcounty__county',
+        ).prefetch_related('status_history')
 
 
 class CanTransitionInfrastructureReportStatus(BasePermission):
