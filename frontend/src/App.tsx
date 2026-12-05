@@ -77,18 +77,34 @@ import type {
   UserNotification,
 } from './auth/api'
 import { useAuth } from './auth/useAuth'
+import brandLogo from './assets/brand/jengajamii-logo.webp'
+import {
+  CommunityAidIllustration,
+  EmptyStateIllustration,
+  HeroCommunityIllustration,
+  InfrastructureWatchIllustration,
+  PillarIcon,
+} from './components/Graphics'
 import './App.css'
 
 const MAX_REPORT_IMAGES = 5
+const CURRENT_YEAR = new Date().getFullYear()
 const MAX_REPORT_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 const REPORT_IMAGE_FORMATS = ['image/jpeg', 'image/png', 'image/webp']
 type LeafletModule = typeof import('leaflet')
 
-function Brand() {
+function Brand({ inverted = false }: { inverted?: boolean }) {
   return (
-    <Link className="brand" to="/" aria-label="JengaJamii home">
-      <span className="brand-mark" aria-hidden="true">JJ</span>
-      <span>JengaJamii</span>
+    <Link
+      className={`brand ${inverted ? 'brand-inverted' : ''}`}
+      to="/"
+      aria-label="JengaJamii home"
+    >
+      <img
+        src={brandLogo}
+        alt="JengaJamii — Building stronger communities together"
+        className="brand-logo-img"
+      />
     </Link>
   )
 }
@@ -151,26 +167,48 @@ function Layout({ children }: { children: ReactNode }) {
       )}
       <main>{children}</main>
       <footer className="footer">
-        <div className="container footer-grid">
-          <div>
-            <Brand />
-            <p className="footer-tagline">Building stronger communities together.</p>
-            <p className="disclaimer">Independent community platform. Not an emergency or official government reporting channel.</p>
+        <div className="container">
+          <div className="footer-grid">
+            <div className="footer-brand-col">
+              <div className="footer-logo-badge">
+                <Brand inverted />
+              </div>
+              <p className="footer-tagline">Building stronger communities together.</p>
+              <p className="footer-slogan">Report. Support. Build.</p>
+              <p className="disclaimer">
+                Independent Kenyan civic technology platform. Not an emergency or official government reporting channel.
+              </p>
+            </div>
+            <div>
+              <h3>Modules</h3>
+              <Link to="/infrastructure">Infrastructure Watch</Link>
+              <Link to="/infrastructure/report">Report an Issue</Link>
+              <Link to="/aid">Community Aid</Link>
+              <Link to="/communities">Explore Communities</Link>
+            </div>
+            <div>
+              <h3>Platform</h3>
+              <Link to="/impact">Impact &amp; Activity</Link>
+              <Link to="/assistant">AI Assistant</Link>
+              <Link to="/help">Help &amp; FAQs</Link>
+              <Link to="/about">About JengaJamii</Link>
+            </div>
+            <div>
+              <h3>Get involved</h3>
+              {user ? (
+                <Link to="/dashboard">My account dashboard</Link>
+              ) : (
+                <>
+                  <Link to="/login">Sign in</Link>
+                  <Link to="/register">Create a citizen account</Link>
+                </>
+              )}
+              <a href="mailto:hello@jengajamii.org">hello@jengajamii.org</a>
+            </div>
           </div>
-          <div>
-            <h3>Platform</h3>
-            <Link to="/infrastructure">Infrastructure Watch</Link>
-            <Link to="/aid">Community Aid</Link>
-            <Link to="/communities">Explore Communities</Link>
-            <Link to="/impact">Impact</Link>
-            <Link to="/assistant">AI Assistant</Link>
-            <Link to="/help">Help</Link>
-            <Link to="/about">About JengaJamii</Link>
-          </div>
-          <div>
-            <h3>Get involved</h3>
-            <Link to="/login">Sign in</Link>
-            <Link to="/register">Create an account</Link>
+          <div className="footer-bottom">
+            <span>© {CURRENT_YEAR} JengaJamii. Independent community platform.</span>
+            <span>English · Kiswahili</span>
           </div>
         </div>
       </footer>
@@ -179,6 +217,38 @@ function Layout({ children }: { children: ReactNode }) {
 }
 
 function HomePage() {
+  const [recentReports, setRecentReports] = useState<PublicInfrastructureReport[]>([])
+  const [activeCampaigns, setActiveCampaigns] = useState<PublicCampaign[]>([])
+  const [verifiedOrgsCount, setVerifiedOrgsCount] = useState(0)
+  const [loadingFeed, setLoadingFeed] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      getPublicInfrastructureReports().catch(() => [] as PublicInfrastructureReport[]),
+      getPublicCampaigns().catch(() => [] as PublicCampaign[]),
+      getVerifiedOrganisations().catch(() => [] as PublicOrganisation[]),
+    ])
+      .then(([reports, campaigns, orgs]) => {
+        if (!active) return
+        setRecentReports(reports)
+        setActiveCampaigns(campaigns)
+        setVerifiedOrgsCount(orgs.length)
+      })
+      .finally(() => {
+        if (active) setLoadingFeed(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const fulfilledCount = activeCampaigns.reduce(
+    (sum, campaign) => sum + campaign.fulfilled_contribution_count,
+    0,
+  )
+
   return (
     <Layout>
       <section className="hero">
@@ -187,95 +257,307 @@ function HomePage() {
             <p className="eyebrow">REPORT. SUPPORT. BUILD.</p>
             <h1>Community action for stronger communities.</h1>
             <p className="hero-lead">
-              Report infrastructure concerns, support verified community initiatives
-              and help turn local needs into meaningful action.
+              Report local infrastructure concerns, support verified community initiatives,
+              and help turn shared neighbourhood needs into visible, accountable progress.
             </p>
             <div className="hero-actions">
               <Link className="button button-orange" to="/infrastructure/report">Report an Issue</Link>
               <Link className="button button-outline" to="/aid">Support a Community</Link>
             </div>
-            <p className="independent-note">Independent community platform · English · Kiswahili</p>
+            <div className="hero-trust-row">
+              <span>Independent civic platform</span>
+              <span>Verified organisations</span>
+              <span>English &amp; Kiswahili</span>
+            </div>
           </div>
-          <CommunityVisual />
+          <HeroCommunityIllustration />
         </div>
       </section>
 
+      {/* 1. Infrastructure Watch Showcase */}
+      <section className="home-module home-module-infra" aria-labelledby="home-infra-heading">
+        <div className="container home-module-grid">
+          <div className="home-module-copy">
+            <p className="eyebrow eyebrow-teal">01 · INFRASTRUCTURE WATCH</p>
+            <h2 id="home-infra-heading">Document local roads, drainage, schools and public facilities.</h2>
+            <p>
+              Residents submit structured reports with Kenyan ward locations, map coordinates,
+              and photo evidence. Field verifiers and administrators review every submission
+              before verified reports are published to the community map.
+            </p>
+            <div className="module-tag-row">
+              <span className="module-tag tag-teal">Ward &amp; GPS mapping</span>
+              <span className="module-tag tag-teal">Verified status lifecycle</span>
+              <span className="module-tag tag-teal">Privacy-first publishing</span>
+            </div>
+            <div className="hero-actions">
+              <Link className="button button-navy" to="/infrastructure">Explore public reports</Link>
+              <Link className="button button-outline" to="/infrastructure/report">Submit a report</Link>
+            </div>
+          </div>
+          <div className="home-module-visual">
+            <InfrastructureWatchIllustration />
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Community Aid Showcase */}
+      <section className="home-module home-module-aid" aria-labelledby="home-aid-heading">
+        <div className="container home-module-grid home-module-grid-reverse">
+          <div className="home-module-visual">
+            <CommunityAidIllustration />
+          </div>
+          <div className="home-module-copy">
+            <p className="eyebrow eyebrow-green">02 · COMMUNITY AID</p>
+            <h2 id="home-aid-heading">Support verified organisations with transparent campaigns.</h2>
+            <p>
+              Every organisation and campaign is reviewed by administrators before going public.
+              Offer monetary pledges, goods, services, or volunteer time and coordinate directly
+              with the organisation—JengaJamii never holds or processes funds.
+            </p>
+            <div className="module-tag-row">
+              <span className="module-tag tag-green">Verified organisations only</span>
+              <span className="module-tag tag-green">KES &amp; non-cash needs</span>
+              <span className="module-tag tag-green">Direct coordination</span>
+            </div>
+            <div className="hero-actions">
+              <Link className="button button-green" to="/aid">Discover campaigns</Link>
+              <Link className="button button-outline" to="/communities">Explore communities</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. How JengaJamii Works */}
       <section className="pillars" aria-labelledby="pillars-heading">
         <div className="container">
-          <p className="eyebrow">ONE SHARED PURPOSE</p>
+          <p className="eyebrow">HOW JENGAJAMII WORKS</p>
           <h2 id="pillars-heading">Report. Support. Build.</h2>
           <div className="pillar-grid">
             <article className="pillar-card">
               <span className="pillar-number">01</span>
-              <div className="pillar-icon" aria-hidden="true">R</div>
+              <PillarIcon kind="report" />
               <h3>REPORT</h3>
-              <p className="pillar-name">Infrastructure Watch</p>
-              <p>Give communities a voice by documenting neglected or damaged public infrastructure.</p>
-              <Link className="text-link" to="/infrastructure">Explore reports →</Link>
+              <p className="pillar-name">Give communities a voice</p>
+              <p>Submit clear infrastructure concerns with ward details and photos. Follow every review step privately in your dashboard.</p>
+              <Link className="text-link" to="/infrastructure">Open Infrastructure Watch →</Link>
             </article>
             <article className="pillar-card">
               <span className="pillar-number">02</span>
-              <div className="pillar-icon" aria-hidden="true">S</div>
+              <PillarIcon kind="support" />
               <h3>SUPPORT</h3>
-              <p className="pillar-name">Community Aid</p>
-              <p>Extend a helping hand through verified organisations and transparent campaigns.</p>
-              <Link className="text-link" to="/aid">Discover campaigns →</Link>
+              <p className="pillar-name">Extend a helping hand</p>
+              <p>Connect with administrator-verified organisations through approved campaigns for supplies, volunteers, or direct pledges.</p>
+              <Link className="text-link" to="/aid">Browse Community Aid →</Link>
             </article>
             <article className="pillar-card">
               <span className="pillar-number">03</span>
-              <div className="pillar-icon" aria-hidden="true">B</div>
+              <PillarIcon kind="build" />
               <h3>BUILD</h3>
-              <p className="pillar-name">Stronger Communities</p>
-              <p>Create lasting change through coordinated action, accountability and shared progress.</p>
-              <Link className="text-link" to="/about">Learn how it works →</Link>
+              <p className="pillar-name">Create lasting change</p>
+              <p>Track verified reports, organisation-reported campaign fulfilment, and public activity across counties.</p>
+              <Link className="text-link" to="/impact">View community impact →</Link>
             </article>
           </div>
         </div>
       </section>
 
+      {/* 4. Recent Community Reports */}
+      <section className="home-feed-section home-feed-infra" aria-labelledby="recent-reports-heading">
+        <div className="container">
+          <div className="home-feed-header">
+            <div>
+              <p className="eyebrow eyebrow-teal">RECENT COMMUNITY REPORTS</p>
+              <h2 id="recent-reports-heading">Latest verified &amp; published issues</h2>
+            </div>
+            <Link className="text-link" to="/infrastructure">View all reports →</Link>
+          </div>
+          {loadingFeed ? (
+            <div className="skeleton-grid">
+              <div className="skeleton-card" />
+              <div className="skeleton-card" />
+              <div className="skeleton-card" />
+            </div>
+          ) : recentReports.length === 0 ? (
+            <EmptyStateIllustration
+              variant="reports"
+              title="No published reports yet"
+              description="Reports appear here after field verification and administrator publication. Submit a concern to start the review process."
+              action={<Link className="button button-orange" to="/infrastructure/report">Report an Issue</Link>}
+            />
+          ) : (
+            <div className="home-card-grid">
+              {recentReports.slice(0, 3).map((report) => (
+                <article className="home-report-card" key={report.id}>
+                  <div className="home-card-meta">
+                    <span className={`status-pill status-${report.status}`}>{report.status.replace('_', ' ')}</span>
+                    <span className="report-ref">{report.reference}</span>
+                  </div>
+                  <h3><Link to={`/infrastructure/reports/${report.id}`}>{report.title}</Link></h3>
+                  <p>{report.description.slice(0, 120)}{report.description.length > 120 ? '…' : ''}</p>
+                  <div className="home-card-foot">
+                    <span>{report.category_name}</span>
+                    <span>{report.county_name ?? report.location_detail ?? 'Kenya'}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 5. Active Support Campaigns */}
+      <section className="home-feed-section home-feed-aid" aria-labelledby="active-campaigns-heading">
+        <div className="container">
+          <div className="home-feed-header">
+            <div>
+              <p className="eyebrow eyebrow-green">ACTIVE SUPPORT CAMPAIGNS</p>
+              <h2 id="active-campaigns-heading">Verified community initiatives</h2>
+            </div>
+            <Link className="text-link" to="/aid">View all campaigns →</Link>
+          </div>
+          {loadingFeed ? (
+            <div className="skeleton-grid">
+              <div className="skeleton-card" />
+              <div className="skeleton-card" />
+              <div className="skeleton-card" />
+            </div>
+          ) : activeCampaigns.length === 0 ? (
+            <EmptyStateIllustration
+              variant="campaigns"
+              title="No active campaigns published yet"
+              description="Approved campaigns from verified community organisations will appear here once published."
+              action={<Link className="button button-green" to="/communities">Explore verified communities</Link>}
+            />
+          ) : (
+            <div className="home-card-grid">
+              {activeCampaigns.slice(0, 3).map((campaign) => {
+                const target = campaign.target_amount ? Number(campaign.target_amount) : 0
+                const fulfilled = Number(campaign.fulfilled_monetary_amount || 0)
+                const progressPct = target > 0 ? Math.min(100, Math.round((fulfilled / target) * 100)) : 0
+                return (
+                  <article className="home-campaign-card" key={campaign.id}>
+                    <div className="home-card-meta">
+                      <span className="aid-badge">{campaign.category_name}</span>
+                      <span>{campaign.county_name ?? 'Kenya-wide'}</span>
+                    </div>
+                    <h3><Link to={`/aid/campaigns/${campaign.id}`}>{campaign.title}</Link></h3>
+                    <p>{campaign.summary}</p>
+                    {target > 0 && (
+                      <div className="progress-block">
+                        <div className="progress-track" aria-hidden="true">
+                          <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+                        </div>
+                        <small>
+                          KES {fulfilled.toLocaleString()} fulfilled of KES {target.toLocaleString()} ({progressPct}%)
+                        </small>
+                      </div>
+                    )}
+                    <div className="home-card-foot">
+                      <span>{campaign.organisation_name}</span>
+                      <span>{campaign.fulfilled_contribution_count} fulfilled</span>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 6. Community Impact and Statistics */}
+      <section className="home-stats-section" aria-labelledby="home-stats-heading">
+        <div className="container">
+          <div className="home-stats-header">
+            <p className="eyebrow">COMMUNITY IMPACT &amp; STATISTICS</p>
+            <h2 id="home-stats-heading">Live, verifiable platform activity</h2>
+          </div>
+          <div className="home-stats-grid">
+            <div className="home-stat-tile stat-teal">
+              <strong>{recentReports.length}</strong>
+              <span>Published infrastructure reports</span>
+            </div>
+            <div className="home-stat-tile stat-green">
+              <strong>{activeCampaigns.length}</strong>
+              <span>Approved aid campaigns</span>
+            </div>
+            <div className="home-stat-tile stat-navy">
+              <strong>{verifiedOrgsCount}</strong>
+              <span>Verified community organisations</span>
+            </div>
+            <div className="home-stat-tile stat-orange">
+              <strong>{fulfilledCount}</strong>
+              <span>Organisation-reported fulfilled offers</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Call to Action */}
       <section className="callout">
         <div className="container callout-grid">
           <div>
-            <p className="eyebrow">COMMUNITY-DRIVEN. TRANSPARENT.</p>
+            <p className="eyebrow">YOUR COMMUNITY. YOUR VOICE. YOUR IMPACT.</p>
             <h2>Local concerns deserve clear action and public accountability.</h2>
           </div>
-          <Link className="button button-white" to="/register">Join JengaJamii</Link>
+          <div className="callout-actions">
+            <Link className="button button-orange" to="/register">Join JengaJamii</Link>
+            <Link className="button button-white" to="/assistant">Try AI Assistant</Link>
+          </div>
         </div>
       </section>
     </Layout>
   )
 }
 
-function CommunityVisual() {
-  return (
-    <div className="community-visual" aria-label="Community members working together">
-      <div className="visual-sky"></div>
-      <div className="visual-road"></div>
-      <div className="visual-building school">Community School</div>
-      <div className="visual-building health">Health Facility</div>
-      <div className="visual-tree tree-one"></div>
-      <div className="visual-tree tree-two"></div>
-      <div className="community-person person-one"><span></span></div>
-      <div className="community-person person-two"><span></span></div>
-      <div className="community-person person-three"><span></span></div>
-      <div className="visual-status">
-        <span className="status-dot"></span>
-        <div>
-          <strong>Local voices</strong>
-          <small>Creating visible change</small>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function SimplePage({ title, description }: { title: string; description: string }) {
+function AboutPage() {
   return (
     <Layout>
       <section className="module-hero">
-        <div className="container narrow">
-          <h1>{title}</h1>
-          <p>{description}</p>
+        <div className="container home-module-grid">
+          <div className="home-module-copy">
+            <p className="eyebrow">ABOUT JENGAJAMII</p>
+            <h1>Building stronger communities together.</h1>
+            <p>
+              JengaJamii is an independent civic technology platform helping Kenyan communities
+              document infrastructure needs, connect with verified organisations, and track
+              transparent local action.
+            </p>
+            <div className="hero-actions">
+              <Link className="button button-orange" to="/infrastructure/report">Report an Issue</Link>
+              <Link className="button button-outline" to="/aid">Explore Community Aid</Link>
+            </div>
+          </div>
+          <div className="home-module-visual">
+            <HeroCommunityIllustration />
+          </div>
+        </div>
+      </section>
+
+      <section className="pillars">
+        <div className="container">
+          <p className="eyebrow">CORE PRINCIPLES</p>
+          <h2>Designed for public trust and local accountability</h2>
+          <div className="pillar-grid">
+            <article className="pillar-card">
+              <span className="pillar-number">01</span>
+              <PillarIcon kind="report" />
+              <h3>Privacy &amp; Verification</h3>
+              <p>Reports remain private until reviewed and approved by administrators, protecting reporters and communities.</p>
+            </article>
+            <article className="pillar-card">
+              <span className="pillar-number">02</span>
+              <PillarIcon kind="support" />
+              <h3>No Custody of Funds</h3>
+              <p>JengaJamii never holds or processes money. Contributions are coordinated directly with verified organisations.</p>
+            </article>
+            <article className="pillar-card">
+              <span className="pillar-number">03</span>
+              <PillarIcon kind="build" />
+              <h3>Bilingual Guidance</h3>
+              <p>Our built-in AI assistant helps citizens and organisations draft clear reports and campaigns in English or Kiswahili.</p>
+            </article>
+          </div>
         </div>
       </section>
     </Layout>
@@ -467,13 +749,18 @@ function InfrastructurePage() {
     <Layout>
       <section className="infrastructure-browse-section">
         <div className="container">
-          <div className="infrastructure-browse-header">
+          <div className="infrastructure-browse-header module-banner-infra">
             <div>
-              <p className="eyebrow">JENGAJAMII PLATFORM</p>
+              <p className="eyebrow eyebrow-teal">INFRASTRUCTURE WATCH · NAVY &amp; TEAL</p>
               <h1>Infrastructure Watch</h1>
-              <p>Explore approved community reports and follow their progress.</p>
+              <p>Explore approved community reports, inspect ward locations on the map, and follow verified progress.</p>
+              <div className="hero-actions">
+                <Link className="button button-orange" to="/infrastructure/report">Submit a report</Link>
+              </div>
             </div>
-            <Link className="button button-orange" to="/infrastructure/report">Submit a report</Link>
+            <div className="module-banner-art">
+              <InfrastructureWatchIllustration />
+            </div>
           </div>
 
           {referenceError && <p className="form-error" role="alert">{referenceError}</p>}
@@ -543,13 +830,16 @@ function InfrastructurePage() {
               {loadingReports && <p className="report-loading" role="status">Loading approved reports…</p>}
               {reportsError && <p className="form-error" role="alert">{reportsError}</p>}
               {!loadingReports && !reportsError && reports.length === 0 && (
-                <div className="report-empty-state" role="status">
-                  <h3>{hasActiveFilters ? 'No matching reports' : 'No published reports yet'}</h3>
-                  <p>
-                    {hasActiveFilters
-                      ? 'Try changing or clearing your filters.'
-                      : 'Submitted reports stay private until they are reviewed and approved for publication.'}
-                  </p>
+                <div role="status">
+                  <EmptyStateIllustration
+                    variant="reports"
+                    title={hasActiveFilters ? 'No matching reports' : 'No published reports yet'}
+                    description={
+                      hasActiveFilters
+                        ? 'Try changing or clearing your filters.'
+                        : 'Submitted reports stay private until they are reviewed and approved for publication.'
+                    }
+                  />
                 </div>
               )}
               {reports.length > 0 && (
@@ -1180,6 +1470,56 @@ function ProtectedReportRoute() {
   return <InfrastructureReportPage />
 }
 
+function PasswordInput({
+  name,
+  autoComplete,
+  required,
+  value,
+  onChange,
+}: {
+  name: string
+  autoComplete: string
+  required?: boolean
+  value: string
+  onChange: (value: string) => void
+}) {
+  const [visible, setVisible] = useState(false)
+
+  return (
+    <div className="password-field-wrap">
+      <input
+        type={visible ? 'text' : 'password'}
+        name={name}
+        autoComplete={autoComplete}
+        required={required}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <button
+        type="button"
+        className="password-toggle"
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-pressed={visible}
+        onClick={() => setVisible((current) => !current)}
+      >
+        {visible ? (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94" />
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.49" />
+            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+            <line x1="1" y1="1" x2="23" y2="23" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        )}
+      </button>
+    </div>
+  )
+}
+
 function LoginPage() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
@@ -1231,13 +1571,12 @@ function LoginPage() {
             </label>
             <label>
               Password
-              <input
-                type="password"
+              <PasswordInput
                 name="password"
                 autoComplete="current-password"
                 required
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={setPassword}
               />
             </label>
             <button className="button button-orange auth-submit" type="submit" disabled={submitting}>
@@ -1346,24 +1685,22 @@ function RegisterPage() {
                 <div className="form-row">
                   <label>
                     Password
-                    <input
-                      type="password"
+                    <PasswordInput
                       name="password"
                       autoComplete="new-password"
                       required
                       value={form.password}
-                      onChange={(event) => updateField('password', event.target.value)}
+                      onChange={(value) => updateField('password', value)}
                     />
                   </label>
                   <label>
                     Confirm password
-                    <input
-                      type="password"
+                    <PasswordInput
                       name="password_confirm"
                       autoComplete="new-password"
                       required
                       value={form.password_confirm}
-                      onChange={(event) => updateField('password_confirm', event.target.value)}
+                      onChange={(value) => updateField('password_confirm', value)}
                     />
                   </label>
                 </div>
@@ -1493,24 +1830,22 @@ function ResetPasswordPage() {
               <form onSubmit={handleSubmit}>
                 <label>
                   New password
-                  <input
-                    type="password"
+                  <PasswordInput
                     name="password"
                     autoComplete="new-password"
                     required
                     value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    onChange={setPassword}
                   />
                 </label>
                 <label>
                   Confirm new password
-                  <input
-                    type="password"
+                  <PasswordInput
                     name="password_confirm"
                     autoComplete="new-password"
                     required
                     value={passwordConfirm}
-                    onChange={(event) => setPasswordConfirm(event.target.value)}
+                    onChange={setPasswordConfirm}
                   />
                 </label>
                 <button className="button button-orange auth-submit" type="submit" disabled={submitting}>
@@ -3024,14 +3359,22 @@ function CommunityAidPage() {
 
   return (
     <Layout>
-      <section className="module-hero">
-        <div className="container narrow">
-          <p className="eyebrow">JENGAJAMII COMMUNITY AID</p>
-          <h1>Community-led campaigns</h1>
-          <p>
-            Explore requests published by verified organisations after administrator review.
-            Monetary targets are informational; JengaJamii does not process or hold payments.
-          </p>
+      <section className="module-hero module-hero-aid">
+        <div className="container home-module-grid">
+          <div className="home-module-copy">
+            <p className="eyebrow eyebrow-green">JENGAJAMII COMMUNITY AID</p>
+            <h1>Community-led campaigns</h1>
+            <p>
+              Explore requests published by verified organisations after administrator review.
+              Monetary targets are informational; JengaJamii does not process or hold payments.
+            </p>
+            <div className="hero-actions">
+              <Link className="button button-green" to="/communities">Explore verified organisations</Link>
+            </div>
+          </div>
+          <div className="home-module-visual">
+            <CommunityAidIllustration />
+          </div>
         </div>
       </section>
       <section className="campaign-public-section" aria-labelledby="community-campaigns-title">
@@ -3045,9 +3388,12 @@ function CommunityAidPage() {
           {loadingCampaigns && <p className="report-loading" role="status">Loading approved campaigns…</p>}
           {campaignError && <p className="form-error" role="alert">{campaignError}</p>}
           {!loadingCampaigns && !campaignError && campaigns.length === 0 && (
-            <div className="report-empty-state" role="status">
-              <h3>No approved campaigns yet</h3>
-              <p>Campaigns from verified organisations will appear here after review.</p>
+            <div role="status">
+              <EmptyStateIllustration
+                variant="campaigns"
+                title="No approved campaigns yet"
+                description="Campaigns from verified organisations will appear here after review."
+              />
             </div>
           )}
           {campaigns.length > 0 && (
@@ -3913,10 +4259,7 @@ function AppRoutes() {
       <Route path="/communities" element={<ExploreCommunitiesPage />} />
       <Route path="/impact" element={<ImpactPage />} />
       <Route path="/help" element={<HelpPage />} />
-      <Route
-        path="/about"
-        element={<SimplePage title="About JengaJamii" description="JengaJamii helps communities report needs, coordinate assistance and strengthen accountability." />}
-      />
+      <Route path="/about" element={<AboutPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
