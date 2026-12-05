@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from decimal import Decimal
 
 from rest_framework import serializers
@@ -65,6 +66,8 @@ class CampaignInputSerializer(serializers.ModelSerializer):
         )
 
     def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
         accepted_fields = {
             'title',
             'summary',
@@ -195,6 +198,8 @@ class CampaignDecisionSerializer(serializers.ModelSerializer):
         extra_kwargs = {'review_note': {'required': False, 'allow_blank': True}}
 
     def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
         accepted_fields = {'status', 'review_note'}
         unexpected_fields = set(data) - accepted_fields
         if unexpected_fields:

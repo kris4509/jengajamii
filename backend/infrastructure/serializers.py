@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 import warnings
 
 from PIL import Image, UnidentifiedImageError
@@ -154,6 +155,8 @@ class InfrastructureReportCreateSerializer(serializers.ModelSerializer):
         }
 
     def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
         accepted_fields = {
             'category',
             'ward',
@@ -305,6 +308,8 @@ class InfrastructureReportPublicationSerializer(serializers.ModelSerializer):
         fields = ('is_public',)
 
     def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
         unexpected_fields = set(data) - {'is_public'}
         if unexpected_fields:
             raise serializers.ValidationError(
@@ -329,6 +334,8 @@ class InfrastructureReportStatusTransitionSerializer(serializers.Serializer):
     note = serializers.CharField(required=False, allow_blank=True, default='')
 
     def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
         accepted_fields = {'status', 'note'}
         unexpected_fields = set(data) - accepted_fields
         if unexpected_fields:

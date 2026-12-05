@@ -387,3 +387,79 @@ class ProfileUpdateApiTests(APITestCase):
             HTTP_X_CSRFTOKEN=csrf_token,
         )
         self.assertEqual(accepted.status_code, status.HTTP_200_OK)
+
+
+class Phase9SecurityAndRegressionTests(APITestCase):
+    def test_non_mapping_payloads_return_bad_request_instead_of_server_error(self):
+        admin = User.objects.create_superuser(
+            email='qa-admin@example.org',
+            password='StrongPassword!2026',
+        )
+        citizen = User.objects.create_user(
+            email='qa-citizen@example.org',
+            password='StrongPassword!2026',
+            first_name='Grace',
+            last_name='Wanjiku',
+        )
+
+        for payload in ([], 123):
+            register_response = self.client.post(
+                reverse('accounts:register'),
+                payload,
+                format='json',
+            )
+            self.assertEqual(register_response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.client.force_authenticate(user=citizen)
+        for url in (
+            reverse('accounts:me'),
+        ):
+            response = self.client.patch(url, ['unexpected'], format='json')
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        for url in (
+            reverse('infrastructure:report-list'),
+            reverse('organisations:application'),
+        ):
+            response = self.client.post(url, ['unexpected'], format='json')
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.client.force_authenticate(user=admin)
+        campaign_review_response = self.client.patch(
+            reverse('campaigns:review', args=[999999]),
+            ['unexpected'],
+            format='json',
+        )
+        self.assertIn(
+            campaign_review_response.status_code,
+            (status.HTTP_400_BAD_REQUEST, status.HTTP_404_NOT_FOUND),
+        )
+
+    def test_password_reset_confirm_enforces_user_attribute_similarity(self):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+
+        user = User.objects.create_user(
+            email='wanjiku.muthoni@example.org',
+            password='StrongPassword!2026',
+            first_name='Wanjiku',
+            last_name='Muthoni',
+        )
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = default_token_generator.make_token(user)
+
+        response = self.client.post(
+            reverse('accounts:password-reset-confirm'),
+            {
+                'uid': uid,
+                'token': token,
+                'password': 'wanjiku.muthoni@example.org',
+                'password_confirm': 'wanjiku.muthoni@example.org',
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('password', response.json())
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('StrongPassword!2026'))

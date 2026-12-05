@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 from rest_framework import serializers
 
 from accounts.models import User
@@ -30,6 +32,8 @@ class OrganisationApplicationInputSerializer(serializers.ModelSerializer):
         }
 
     def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
         unexpected_fields = set(data) - set(self.fields)
         if unexpected_fields:
             raise serializers.ValidationError(
@@ -101,6 +105,8 @@ class OrganisationDecisionSerializer(serializers.ModelSerializer):
         extra_kwargs = {'review_note': {'required': False, 'allow_blank': True}}
 
     def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
         accepted_fields = {'status', 'review_note'}
         unexpected_fields = set(data) - accepted_fields
         if unexpected_fields:
@@ -147,6 +153,7 @@ class OrganisationDecisionSerializer(serializers.ModelSerializer):
             )
         )
         if instance.status == OrganisationProfile.Status.VERIFIED:
-            instance.user.role = User.Role.ORGANISATION
-            instance.user.save(update_fields=('role',))
+            if instance.user.role == User.Role.CITIZEN:
+                instance.user.role = User.Role.ORGANISATION
+                instance.user.save(update_fields=('role',))
         return instance

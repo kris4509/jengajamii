@@ -25,9 +25,10 @@ JengaJamii is an independent community platform for infrastructure reporting and
 
 ## 4. Current implementation status
 
-Phases 2 through 8 are complete, including Infrastructure Watch, organisation verification,
-campaigns, public community pages, contributions and transparency, the AI assistant, and
-administration and notifications. Phase 9, quality assurance and security, is next.
+Phases 2 through 9 are complete, including Infrastructure Watch, organisation verification,
+campaigns, public community pages, contributions and transparency, the AI assistant,
+administration and notifications, and cross-workflow QA and security hardening. Phase 10,
+deployment and demonstration, is next (not started yet).
 
 ## 5. Completed features
 
@@ -50,7 +51,7 @@ Field-verifier assignment and deployment work remain incomplete.
 
 ## 7. Next task
 
-Begin Phase 9: run cross-workflow quality assurance and security review.
+Phase 10: deployment and demonstration (on hold).
 
 ## 8. Known bugs
 
@@ -96,4 +97,4 @@ Use the `.env.example` files. For Groq, copy `backend/.env.example` to `backend/
 
 ## 15. Exact next task
 
-Begin Phase 9: review cross-workflow permissions, privacy, error handling, uploads, responsiveness and deployment readiness.
+Phase 10: deployment and demonstration (on hold).

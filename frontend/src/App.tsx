@@ -95,6 +95,7 @@ function Brand() {
 
 function Layout({ children }: { children: ReactNode }) {
   const { user, loading, error, refresh } = useAuth()
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   return (
     <div className="site-shell">
@@ -110,12 +111,37 @@ function Layout({ children }: { children: ReactNode }) {
             <Link to="/help">Help</Link>
             <Link to="/about">About</Link>
           </nav>
-          {user ? (
-            <Link className="nav-login" to="/dashboard">My account</Link>
-          ) : (
-            <Link className="nav-login" to="/login">{loading ? 'Loading…' : 'Sign in'}</Link>
-          )}
+          <div className="nav-actions">
+            {user ? (
+              <Link className="nav-login" to="/dashboard">My account</Link>
+            ) : (
+              <Link className="nav-login" to="/login">{loading ? 'Loading…' : 'Sign in'}</Link>
+            )}
+            <button
+              type="button"
+              className="nav-toggle"
+              aria-expanded={mobileNavOpen}
+              aria-controls="mobile-nav"
+              aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              onClick={() => setMobileNavOpen((open) => !open)}
+            >
+              {mobileNavOpen ? 'Close' : 'Menu'}
+            </button>
+          </div>
         </div>
+        {mobileNavOpen && (
+          <nav id="mobile-nav" className="mobile-nav" aria-label="Mobile navigation">
+            <div className="container mobile-nav-links">
+              <Link to="/infrastructure" onClick={() => setMobileNavOpen(false)}>Infrastructure Watch</Link>
+              <Link to="/aid" onClick={() => setMobileNavOpen(false)}>Community Aid</Link>
+              <Link to="/communities" onClick={() => setMobileNavOpen(false)}>Explore Communities</Link>
+              <Link to="/impact" onClick={() => setMobileNavOpen(false)}>Impact</Link>
+              <Link to="/assistant" onClick={() => setMobileNavOpen(false)}>Assistant</Link>
+              <Link to="/help" onClick={() => setMobileNavOpen(false)}>Help</Link>
+              <Link to="/about" onClick={() => setMobileNavOpen(false)}>About</Link>
+            </div>
+          </nav>
+        )}
       </header>
       {error && (
         <div className="auth-alert" role="alert">
@@ -346,7 +372,7 @@ function ExploreCommunitiesPage() {
                     )}
                     <p>{organisation.description}</p>
                     {organisation.website && (
-                      <a href={organisation.website} target="_blank" rel="noreferrer">
+                      <a href={organisation.website} target="_blank" rel="noopener noreferrer">
                         Visit organisation website
                       </a>
                     )}
@@ -1981,7 +2007,7 @@ function OrganisationApplicationPanel() {
           <div><dt>Contact email</dt><dd>{application.contact_email}</dd></div>
           <div><dt>Contact phone</dt><dd>{application.contact_phone}</dd></div>
           {application.website && (
-            <div><dt>Website</dt><dd><a href={application.website}>{application.website}</a></dd></div>
+            <div><dt>Website</dt><dd><a href={application.website} target="_blank" rel="noopener noreferrer">{application.website}</a></dd></div>
           )}
           {application.county_name && <div><dt>County</dt><dd>{application.county_name}</dd></div>}
         </dl>
@@ -3090,7 +3116,7 @@ function CommunityAidPage() {
                     )}
                     <p>{organisation.description}</p>
                     {organisation.website && (
-                      <a href={organisation.website} target="_blank" rel="noreferrer">
+                      <a href={organisation.website} target="_blank" rel="noopener noreferrer">
                         Visit organisation website
                       </a>
                     )}
@@ -3403,7 +3429,7 @@ function CommunityCampaignDetailPage() {
               <p className="campaign-detail-organisation">
                 Published by <strong>{campaign.organisation_name}</strong>
                 {campaign.organisation_website && (
-                  <> · <a href={campaign.organisation_website} target="_blank" rel="noreferrer">Organisation website</a></>
+                  <> · <a href={campaign.organisation_website} target="_blank" rel="noopener noreferrer">Organisation website</a></>
                 )}
               </p>
               {campaign.target_amount && (

@@ -2,9 +2,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 8 - Administration and Notifications
+- **Current phase:** Phase 9 complete — ready for Phase 10 (Deployment and Demonstration)
 - **Repository state:** Git initialized and connected to GitHub
-- **Overall completion estimate:** 30%
+- **Overall completion estimate:** 90%
 
 ## Phase 0 - Project Discovery and Planning
 
@@ -93,11 +93,11 @@
 
 ## Phase 9 - Quality Assurance and Security
 
-- [ ] Test authentication and role permissions.
-- [ ] Test all reporting, organisation, campaign and contribution workflows.
-- [ ] Test uploads, validation, mobile responsiveness and broken links.
-- [ ] Review API permissions, error handling and secrets.
-- [ ] Resolve critical bugs.
+- [x] Test authentication and role permissions.
+- [x] Test all reporting, organisation, campaign and contribution workflows.
+- [x] Test uploads, validation, mobile responsiveness and broken links.
+- [x] Review API permissions, error handling and secrets.
+- [x] Resolve critical bugs.
 
 ## Phase 10 - Deployment and Demonstration
 

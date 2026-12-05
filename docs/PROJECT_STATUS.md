@@ -6,10 +6,10 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Current development status
 
-- **Current phase:** Phase 9 - Quality Assurance and Security
-- **Last completed task:** Administration and Notifications
-- **Next task:** Complete cross-workflow QA and security review
-- **Overall completion estimate:** 35%
+- **Current phase:** Phase 9 - Quality Assurance and Security (Complete)
+- **Last completed task:** Cross-workflow QA, security review, mobile navigation, and regression tests
+- **Next task:** Phase 10 - Deployment and Demonstration (on hold)
+- **Overall completion estimate:** 90%
 
 ## Completed functionality
 
@@ -41,7 +41,8 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Authenticated backend AI assistant with English and Kiswahili guidance, report and organisation campaign drafting, provider configuration/failure handling and role restrictions.
 - Private in-app notifications for report status, organisation application decisions, campaign decisions and contribution status; users can mark only their own items read.
 - Audited report moderation/publication, organisation and campaign reviews, and contribution status changes. Audit history is administrator-only and available in the account dashboard.
-- Sixty-eight backend tests, frontend build/lint verification and clean Python diagnostics.
+- Seventy backend tests, frontend build/lint verification and clean Python diagnostics.
+- Phase 9 QA & security hardening: guarded non-mapping payloads across API serializers, enforced user-attribute password validation on password reset confirmation, protected elevated roles during organisation approval, added accessible mobile navigation, and fixed page title and external link attributes.
 
 ## Outstanding functionality
 
@@ -61,4 +62,4 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Next recommended action
 
-Begin Phase 9: perform cross-workflow QA and security review.
+Phase 10 (Deployment and Demonstration) when ready.

@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from typing import TypedDict
 
 from django.contrib.auth.password_validation import validate_password
@@ -39,6 +40,8 @@ class RegistrationSerializer(serializers.Serializer):
     password_confirm = serializers.CharField(write_only=True, trim_whitespace=False)
 
     def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
         unknown_fields = set(data) - set(self.fields)
         if unknown_fields:
             raise serializers.ValidationError(
@@ -115,6 +118,8 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
         fields = ('first_name', 'last_name', 'phone_number')
 
     def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
         unknown_fields = set(data) - set(self.fields)
         if unknown_fields:
             raise serializers.ValidationError(
