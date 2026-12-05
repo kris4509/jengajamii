@@ -41,6 +41,7 @@ import {
   updateOrganisationContributionStatus,
   updateOrganisationApplication,
   withdrawContribution,
+  sendAssistantMessage,
 } from './auth/api'
 import type {
   Campaign,
@@ -67,6 +68,8 @@ import type {
   PublicInfrastructureReport,
   SubCountyOption,
   WardOption,
+  AssistantLanguage,
+  AssistantTask,
 } from './auth/api'
 import { useAuth } from './auth/useAuth'
 import './App.css'
@@ -98,6 +101,7 @@ function Layout({ children }: { children: ReactNode }) {
             <Link to="/aid">Community Aid</Link>
             <Link to="/communities">Explore</Link>
             <Link to="/impact">Impact</Link>
+            <Link to="/assistant">Assistant</Link>
             <Link to="/help">Help</Link>
             <Link to="/about">About</Link>
           </nav>
@@ -128,6 +132,7 @@ function Layout({ children }: { children: ReactNode }) {
             <Link to="/aid">Community Aid</Link>
             <Link to="/communities">Explore Communities</Link>
             <Link to="/impact">Impact</Link>
+            <Link to="/assistant">AI Assistant</Link>
             <Link to="/help">Help</Link>
             <Link to="/about">About JengaJamii</Link>
           </div>
@@ -1148,8 +1153,9 @@ function LoginPage() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const returnPath = searchParams.get('next') === '/infrastructure/report'
-    ? '/infrastructure/report'
+  const requestedNext = searchParams.get('next')
+  const returnPath = requestedNext === '/infrastructure/report' || requestedNext === '/assistant'
+    ? requestedNext
     : '/dashboard'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -3597,10 +3603,113 @@ function ProtectedAccountRoute() {
   return <AccountDashboard />
 }
 
+function AssistantPage() {
+  const { user, loading } = useAuth()
+  const [task, setTask] = useState<AssistantTask>('guidance')
+  const [language, setLanguage] = useState<AssistantLanguage>('en')
+  const [message, setMessage] = useState('')
+  const [response, setResponse] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  if (loading) {
+    return <Layout><div className="container loading-state" role="status">Loading assistant…</div></Layout>
+  }
+  if (!user) return <Navigate to="/login?next=/assistant" replace />
+
+  const canDraftCampaign = user.role === 'organisation'
+
+  async function submitMessage() {
+    setError(null)
+    setResponse('')
+    setSubmitting(true)
+    try {
+      const result = await sendAssistantMessage({ task, language, message: message.trim() })
+      setResponse(result.response)
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function handleSubmitEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (message.trim().length < 3) {
+      setError('Enter at least three characters before asking the assistant.')
+      return
+    }
+    void submitMessage()
+  }
+
+  return (
+    <Layout>
+      <section className="assistant-section">
+        <div className="container narrow">
+          <p className="eyebrow">JENGAJAMII ASSISTANT</p>
+          <h1>Plan community action</h1>
+          <p className="auth-intro">
+            Get platform guidance or draft reporting and campaign language in English or Kiswahili.
+          </p>
+          <div className="assistant-card">
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <form onSubmit={handleSubmitEvent}>
+              <label>
+                Mode
+                <select value={task} onChange={(event) => setTask(event.target.value as AssistantTask)}>
+                  <option value="guidance">Platform guidance</option>
+                  <option value="report_draft">Draft an infrastructure report</option>
+                  {canDraftCampaign && <option value="campaign_draft">Draft a community campaign</option>}
+                </select>
+              </label>
+              <label>
+                Language
+                <select value={language} onChange={(event) => setLanguage(event.target.value as AssistantLanguage)}>
+                  <option value="en">English</option>
+                  <option value="sw">Kiswahili</option>
+                </select>
+              </label>
+              <label>
+                What would you like help with?
+                <textarea
+                  rows={7}
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  placeholder={
+                    task === 'report_draft'
+                      ? 'Describe the infrastructure issue, area and observed impact…'
+                      : task === 'campaign_draft'
+                        ? 'Describe the community need and available information…'
+                        : 'Ask how JengaJamii reporting or community support works…'
+                  }
+                />
+              </label>
+              <button className="button button-orange" type="submit" disabled={submitting}>
+                {submitting ? 'Preparing…' : 'Ask assistant'}
+              </button>
+            </form>
+            {response && (
+              <article className="assistant-response" aria-live="polite">
+                <p className="eyebrow">Assistant draft</p>
+                <div className="assistant-response-text">{response}</div>
+              </article>
+            )}
+            <p className="assistant-disclaimer">
+              Review every draft before use. The assistant does not submit reports or campaigns,
+              process payments or replace local emergency services.
+            </p>
+          </div>
+        </div>
+      </section>
+    </Layout>
+  )
+}
+
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/assistant" element={<AssistantPage />} />
       <Route path="/infrastructure" element={<InfrastructurePage />} />
       <Route path="/infrastructure/report" element={<ProtectedReportRoute />} />
       <Route

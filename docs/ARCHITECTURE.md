@@ -61,6 +61,16 @@ reported and are not independently verified by the platform.
 
 Notifications and audit logs.
 
+### AI Assistant
+
+The assistant is an authenticated, backend-only provider integration for platform guidance,
+Infrastructure Watch report drafting and organisation campaign drafting. It supports English
+and Kiswahili, rejects unknown request fields, and prevents campaign drafting by non-organisation
+accounts. Provider credentials and request payloads are not exposed to the frontend. The assistant
+does not read private account/report/campaign/contribution records, submit data on the user's behalf,
+process payments or verify emergencies. It returns provider-unavailable and provider-failure states
+explicitly rather than presenting a fabricated successful draft.
+
 ## Security model
 
 Backend permissions are authoritative. Frontend role checks only improve navigation and user experience.

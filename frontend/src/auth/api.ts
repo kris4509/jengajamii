@@ -224,6 +224,21 @@ export interface OrganisationContribution extends CitizenContribution {
   contributor_email: string | null
 }
 
+export type AssistantTask = 'guidance' | 'report_draft' | 'campaign_draft'
+export type AssistantLanguage = 'en' | 'sw'
+
+export interface AssistantInput {
+  task: AssistantTask
+  language: AssistantLanguage
+  message: string
+}
+
+export interface AssistantResponse {
+  response: string
+  task: AssistantTask
+  language: AssistantLanguage
+}
+
 interface ApiErrorBody {
   detail?: string
   [key: string]: unknown
@@ -240,6 +255,7 @@ const authUrl = `${apiUrl}/auth`
 const organisationsUrl = `${apiUrl}/organisations`
 const campaignsUrl = `${apiUrl}/campaigns`
 const contributionsUrl = `${apiUrl}/contributions`
+const assistantUrl = `${apiUrl}/assistant`
 let csrfToken: string | null = null
 
 export class ApiError extends Error {
@@ -598,6 +614,15 @@ export function updateOrganisationContributionStatus(
     `organisation/${contributionId}/status/`,
     { method: 'PATCH', body: { status } },
   )
+}
+
+export function sendAssistantMessage(
+  input: AssistantInput,
+): Promise<AssistantResponse> {
+  return request<AssistantResponse>(assistantUrl, 'chat/', {
+    method: 'POST',
+    body: input,
+  })
 }
 
 export function formatApiError(error: unknown): string {

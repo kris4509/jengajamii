@@ -2,9 +2,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 7 - AI Assistant
+- **Current phase:** Phase 8 - Administration and Notifications
 - **Repository state:** Git initialized and connected to GitHub
-- **Overall completion estimate:** 25%
+- **Overall completion estimate:** 30%
 
 ## Phase 0 - Project Discovery and Planning
 
@@ -79,10 +79,10 @@
 
 ## Phase 7 - AI Assistant
 
-- [ ] Implement backend-only LLM integration with environment secrets.
-- [ ] Add platform guidance and citizen report/campaign drafting.
-- [ ] Add English and Kiswahili support and permission-aware data tools.
-- [ ] Test safety restrictions and provider-unavailable behavior.
+- [x] Implement backend-only LLM integration with environment secrets.
+- [x] Add platform guidance and citizen report/campaign drafting.
+- [x] Add English and Kiswahili support and permission-aware role restrictions.
+- [x] Test safety restrictions and provider-unavailable behavior.
 
 ## Phase 8 - Administration and Notifications
 

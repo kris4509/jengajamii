@@ -20,13 +20,14 @@ JengaJamii is an independent community platform for infrastructure reporting and
 - `backend/organisations/` - Organisation applications, administrator review and verified public profiles
 - `backend/campaigns/` - Campaign categories, verified-organisation management and administrator review
 - `backend/contributions/` - Citizen offers, private history and organisation fulfilment tracking
+- `backend/assistant/` - Authenticated provider-neutral AI guidance and drafting API
 - `docs/` - Architecture, decisions, status, plan and handoff
 
 ## 4. Current implementation status
 
-Phases 2 through 6 are complete, including Infrastructure Watch, organisation verification,
-campaigns, public community pages, and contributions and transparency. Phase 7, the AI assistant,
-is next.
+Phases 2 through 7 are complete, including Infrastructure Watch, organisation verification,
+campaigns, public community pages, contributions and transparency, and the AI assistant.
+Phase 8, administration and notifications, is next.
 
 ## 5. Completed features
 
@@ -40,14 +41,15 @@ Field verifiers and administrators can apply the defined status transitions. Onl
 Citizens can submit one organisation application and edit pending applications. Rejected applications require administrator feedback and can be edited and resubmitted. Approval promotes the applicant to the organisation role. Only verified profiles appear on the Community Aid page; public serializers omit private contact, registration and review data.
 Verified organisations can create and edit campaign drafts, submit them for review, and edit rejected campaigns for resubmission. Administrators alone approve or reject pending campaigns; rejection requires a reason. Editing an approved campaign hides it until it is resubmitted and approved again. Public campaign list/detail pages include only approved campaigns from verified organisations and do not expose applicant contact or internal review data. Monetary targets are informational KES amounts, and campaigns may also list non-cash needs; the platform does not handle funds.
 Signed-in citizens can offer monetary pledges, goods, services or volunteer time to approved campaigns. Offers remain private and can be withdrawn while pending. Verified campaign owners can accept or decline pending offers, and mark accepted offers fulfilled or declined. Contributors see the organisation's contact email privately after acceptance; organisations see contributor contact details for coordination. Public campaign progress contains only fulfilled monetary amounts and fulfilled offer counts, and is organisation-reported rather than independently audited.
+The signed-in AI assistant provides platform guidance and report/campaign drafting in English or Kiswahili. Provider credentials remain in Django environment settings. Campaign drafting is organisation-only; report drafting and guidance are available to authenticated users. The assistant never creates records or reads private records and returns explicit provider configuration/failure errors.
 
 ## 6. Incomplete features
 
-AI assistant, notifications, audit logs, field-verifier assignment and deployment work remain incomplete.
+Notifications, audit logs, field-verifier assignment and deployment work remain incomplete.
 
 ## 7. Next task
 
-Implement the Phase 7 backend-only LLM integration, keeping provider credentials in Django environment settings.
+Begin Phase 8: complete administrator dashboards and notification workflows.
 
 ## 8. Known bugs
 
@@ -93,4 +95,4 @@ Use the `.env.example` files. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for pa
 
 ## 15. Exact next task
 
-Begin Phase 7: implement the AI assistant integration through the Django backend, keeping secrets server-side.
+Begin Phase 8: implement administrator and notification workflows through role-restricted Django APIs and frontend panels.

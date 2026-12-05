@@ -24,4 +24,5 @@ urlpatterns = [
     path('api/v1/organisations/', include('organisations.urls')),
     path('api/v1/campaigns/', include('campaigns.urls')),
     path('api/v1/contributions/', include('contributions.urls')),
+    path('api/v1/assistant/', include('assistant.urls')),
 ]

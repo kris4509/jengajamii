@@ -6,10 +6,10 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Current development status
 
-- **Current phase:** Phase 7 - AI Assistant
-- **Last completed task:** Contributions and Transparency workflows
-- **Next task:** Implement backend-only LLM integration with environment secrets
-- **Overall completion estimate:** 25%
+- **Current phase:** Phase 8 - Administration and Notifications
+- **Last completed task:** AI Assistant
+- **Next task:** Complete administrator dashboards and notifications
+- **Overall completion estimate:** 30%
 
 ## Completed functionality
 
@@ -38,12 +38,13 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Citizen contribution offers for monetary pledges, goods, services and volunteer time; private contribution history and pending-offer withdrawal.
 - Verified organisations can accept, decline and fulfil their campaign offers. Contact details remain private to the contributor and campaign-owning organisation for coordination.
 - Public campaign and Impact progress shows only organisation-reported fulfilled totals and counts; the platform never processes or holds funds.
-- Sixty backend tests, frontend build/lint verification and clean Python diagnostics.
+- Authenticated backend AI assistant with English and Kiswahili guidance, report and organisation campaign drafting, provider configuration/failure handling and role restrictions.
+- Sixty-five backend tests, frontend build/lint verification and clean Python diagnostics.
 
 ## Outstanding functionality
 
 - Field-verifier assignment workflow.
-- AI assistant, notifications, audit logs and deployment.
+- Notifications, audit logs and deployment.
 
 ## Known issues and limitations
 
@@ -58,4 +59,4 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Next recommended action
 
-Begin Phase 7: implement the backend-only AI assistant integration, keeping provider credentials on the server.
+Begin Phase 8: complete administrator dashboards and notification workflows.

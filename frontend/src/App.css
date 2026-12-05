@@ -7,6 +7,60 @@
   max-width: 760px;
 }
 
+.assistant-section {
+  padding: 64px 0;
+}
+
+.assistant-card {
+  margin-top: 24px;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--white);
+  box-shadow: 0 14px 34px rgba(19, 52, 77, 0.08);
+}
+
+.assistant-card form {
+  display: grid;
+  gap: 18px;
+}
+
+.assistant-card select,
+.assistant-card textarea {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  padding: 12px 14px;
+  color: var(--navy);
+  font: inherit;
+}
+
+.assistant-card textarea {
+  resize: vertical;
+}
+
+.assistant-response {
+  margin-top: 24px;
+  padding: 20px;
+  border-left: 4px solid var(--teal);
+  border-radius: 8px;
+  background: #f2f8f7;
+  white-space: pre-wrap;
+}
+
+.assistant-response-text {
+  color: #263a4d;
+  line-height: 1.75;
+}
+
+.assistant-disclaimer {
+  margin-top: 18px;
+  color: #66788a;
+  font-size: 13px;
+}
+
 .site-shell {
   min-height: 100vh;
   display: flex;
