@@ -21,7 +21,7 @@ JengaJamii is an independent community platform for infrastructure reporting and
 - `backend/campaigns/` - Campaign categories, verified-organisation management and administrator review
 - `backend/contributions/` - Citizen offers, private history and organisation fulfilment tracking
 - `backend/assistant/` - Authenticated provider-neutral AI guidance and drafting API
-- `docs/` - Architecture, decisions, status, plan and handoff
+- `docs/` - Architecture, decisions, status, plan, handoff and role-based user guide
 
 ## 4. Current implementation status
 
@@ -32,9 +32,10 @@ deployment and demonstration, is next (not started yet).
 
 ## 5. Completed features
 
-Responsive branded homepage and module navigation. Citizen registration, email login, server-side sessions, logout, CSRF protection, authenticated current-user account page, profile editing and single-use password reset links are implemented and covered by tests.
+Responsive branded homepage and module navigation. Original SVG artwork is used for the hero, responsive footer panorama, public report/campaign categories, organisation identity marks and impact page; public report photo URLs remain private. The interface also includes a persistent EN/SW language selector (translated navigation and selected homepage content only), and accessible dismissible toast feedback. Citizen registration, email login, server-side sessions, logout, CSRF protection, authenticated current-user account page, profile editing and single-use password reset links are implemented and covered by tests.
 Infrastructure categories, county/sub-county/ward locations, reports, generated references and status-history storage are modeled and migrated.
-Authenticated report creation validates input, records the initial status event and accepts up to five JPEG/PNG/WebP images at 5 MiB each.
+Run `python manage.py seed_reference_data` from `backend/` to idempotently add all 47 counties, representative sub-county/ward records for selected counties, and initial infrastructure/campaign categories. This is starter reference data, not a complete nationwide ward/sub-county directory.
+Authenticated report creation validates input, records the initial status event and accepts up to five JPEG/PNG/WebP images at 5 MiB each. The report form supports manual map pinning or browser geolocation after explicit permission; location is not collected in the background.
 Only field verifiers and administrators can transition report status; each allowed change atomically updates the report and records its actor and optional note.
 Public report search, filtering, details and map markers only include explicitly published reports; public responses do not include reporter details or image URLs.
 Authenticated citizens can view only their own reports, including private submissions and status history; the dashboard response omits reporter details and image URLs.
@@ -42,7 +43,7 @@ Field verifiers and administrators can apply the defined status transitions. Onl
 Citizens can submit one organisation application and edit pending applications. Rejected applications require administrator feedback and can be edited and resubmitted. Approval promotes the applicant to the organisation role. Only verified profiles appear on the Community Aid page; public serializers omit private contact, registration and review data.
 Verified organisations can create and edit campaign drafts, submit them for review, and edit rejected campaigns for resubmission. Administrators alone approve or reject pending campaigns; rejection requires a reason. Editing an approved campaign hides it until it is resubmitted and approved again. Public campaign list/detail pages include only approved campaigns from verified organisations and do not expose applicant contact or internal review data. Monetary targets are informational KES amounts, and campaigns may also list non-cash needs; the platform does not handle funds.
 Signed-in citizens can offer monetary pledges, goods, services or volunteer time to approved campaigns. Offers remain private and can be withdrawn while pending. Verified campaign owners can accept or decline pending offers, and mark accepted offers fulfilled or declined. Contributors see the organisation's contact email privately after acceptance; organisations see contributor contact details for coordination. Public campaign progress contains only fulfilled monetary amounts and fulfilled offer counts, and is organisation-reported rather than independently audited.
-The signed-in AI assistant provides platform guidance and report/campaign drafting in English or Kiswahili. Provider credentials remain in Django environment settings. Campaign drafting is organisation-only; report drafting and guidance are available to authenticated users. The assistant never creates records or reads private records and returns explicit provider configuration/failure errors.
+The signed-in AI assistant provides platform guidance and report/campaign drafting in English or Kiswahili. Its workspace includes starter prompts, formatted output, loading feedback and copy-to-clipboard. Provider credentials remain in Django environment settings. Campaign drafting is organisation-only; report drafting and guidance are available to authenticated users. The assistant never creates records or reads private records and returns explicit provider configuration/failure errors.
 The account dashboard provides private in-app notifications for report status changes, organisation application decisions, campaign decisions and contribution status updates. Each user can list and mark read only their own notifications. The administrator dashboard also displays the latest 100 audit events; only administrator accounts can read them. Audited events include report status/publication changes, organisation/campaign reviews and contribution status changes. Email notifications are intentionally not enabled.
 
 ## 6. Incomplete features

@@ -79,6 +79,7 @@ def call_llm(system_prompt: str, message: str) -> str:
             'Authorization': f'Bearer {api_key}',
             'Content-Type': 'application/json',
             'Accept': 'application/json',
+            'User-Agent': 'JengaJamii/1.0',
         },
         method='POST',
     )

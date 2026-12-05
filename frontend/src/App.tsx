@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import type * as Leaflet from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -77,12 +77,20 @@ import type {
   UserNotification,
 } from './auth/api'
 import { useAuth } from './auth/useAuth'
+import { LanguageProvider } from './components/Language'
+import { useLanguage } from './components/languageContext'
+import { ToastProvider } from './components/Toast'
+import { useToast } from './components/toastContext'
 import brandLogo from './assets/brand/jengajamii-logo.webp'
 import {
+  CommunityCategoryArtwork,
+  CommunityImpactIllustration,
   CommunityAidIllustration,
   EmptyStateIllustration,
+  FooterCommunityPanorama,
   HeroCommunityIllustration,
   InfrastructureWatchIllustration,
+  OrganisationIdentityMark,
   PillarIcon,
 } from './components/Graphics'
 import './App.css'
@@ -111,7 +119,26 @@ function Brand({ inverted = false }: { inverted?: boolean }) {
 
 function Layout({ children }: { children: ReactNode }) {
   const { user, loading, error, refresh } = useAuth()
+  const { lang, setLang, t } = useLanguage()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    getMyNotifications()
+      .then((items) => {
+        if (active) setUnreadCount(items.filter((item) => !item.read_at).length)
+      })
+      .catch(() => {
+        if (active) setUnreadCount(0)
+      })
+    return () => {
+      active = false
+    }
+  }, [user])
+
+  const displayedUnreadCount = user ? unreadCount : 0
 
   return (
     <div className="site-shell">
@@ -119,19 +146,40 @@ function Layout({ children }: { children: ReactNode }) {
         <div className="container nav-wrap">
           <Brand />
           <nav className="main-nav" aria-label="Main navigation">
-            <Link to="/infrastructure">Infrastructure Watch</Link>
-            <Link to="/aid">Community Aid</Link>
-            <Link to="/communities">Explore</Link>
-            <Link to="/impact">Impact</Link>
-            <Link to="/assistant">Assistant</Link>
-            <Link to="/help">Help</Link>
-            <Link to="/about">About</Link>
+            <NavLink to="/infrastructure">{t('nav.infrastructure')}</NavLink>
+            <NavLink to="/aid">{t('nav.aid')}</NavLink>
+            <NavLink to="/communities">{t('nav.explore')}</NavLink>
+            <NavLink to="/impact">{t('nav.impact')}</NavLink>
+            <NavLink to="/assistant">{t('nav.assistant')}</NavLink>
           </nav>
           <div className="nav-actions">
+            <div className="lang-switcher" role="group" aria-label="Language">
+              <button
+                type="button"
+                className={lang === 'en' ? 'is-active' : ''}
+                onClick={() => setLang('en')}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={lang === 'sw' ? 'is-active' : ''}
+                onClick={() => setLang('sw')}
+              >
+                SW
+              </button>
+            </div>
             {user ? (
-              <Link className="nav-login" to="/dashboard">My account</Link>
+              <Link className="nav-login" to="/dashboard">
+                <span>{t('nav.myAccount')}</span>
+                {displayedUnreadCount > 0 && (
+                  <span className="nav-unread-badge" aria-label={`${displayedUnreadCount} unread notifications`}>
+                    {displayedUnreadCount}
+                  </span>
+                )}
+              </Link>
             ) : (
-              <Link className="nav-login" to="/login">{loading ? 'Loading…' : 'Sign in'}</Link>
+              <Link className="nav-login" to="/login">{loading ? 'Loading…' : t('nav.signIn')}</Link>
             )}
             <button
               type="button"
@@ -148,13 +196,13 @@ function Layout({ children }: { children: ReactNode }) {
         {mobileNavOpen && (
           <nav id="mobile-nav" className="mobile-nav" aria-label="Mobile navigation">
             <div className="container mobile-nav-links">
-              <Link to="/infrastructure" onClick={() => setMobileNavOpen(false)}>Infrastructure Watch</Link>
-              <Link to="/aid" onClick={() => setMobileNavOpen(false)}>Community Aid</Link>
-              <Link to="/communities" onClick={() => setMobileNavOpen(false)}>Explore Communities</Link>
-              <Link to="/impact" onClick={() => setMobileNavOpen(false)}>Impact</Link>
-              <Link to="/assistant" onClick={() => setMobileNavOpen(false)}>Assistant</Link>
-              <Link to="/help" onClick={() => setMobileNavOpen(false)}>Help</Link>
-              <Link to="/about" onClick={() => setMobileNavOpen(false)}>About</Link>
+              <NavLink to="/infrastructure" onClick={() => setMobileNavOpen(false)}>{t('nav.infrastructure')}</NavLink>
+              <NavLink to="/aid" onClick={() => setMobileNavOpen(false)}>{t('nav.aid')}</NavLink>
+              <NavLink to="/communities" onClick={() => setMobileNavOpen(false)}>{t('nav.explore')}</NavLink>
+              <NavLink to="/impact" onClick={() => setMobileNavOpen(false)}>{t('nav.impact')}</NavLink>
+              <NavLink to="/assistant" onClick={() => setMobileNavOpen(false)}>{t('nav.assistant')}</NavLink>
+              <NavLink to="/help" onClick={() => setMobileNavOpen(false)}>Help</NavLink>
+              <NavLink to="/about" onClick={() => setMobileNavOpen(false)}>About</NavLink>
             </div>
           </nav>
         )}
@@ -167,6 +215,9 @@ function Layout({ children }: { children: ReactNode }) {
       )}
       <main>{children}</main>
       <footer className="footer">
+        <div className="footer-panorama">
+          <FooterCommunityPanorama />
+        </div>
         <div className="container">
           <div className="footer-grid">
             <div className="footer-brand-col">
@@ -174,7 +225,7 @@ function Layout({ children }: { children: ReactNode }) {
                 <Brand inverted />
               </div>
               <p className="footer-tagline">Building stronger communities together.</p>
-              <p className="footer-slogan">Report. Support. Build.</p>
+              <p className="footer-slogan">REPORT. SUPPORT. BUILD.</p>
               <p className="disclaimer">
                 Independent Kenyan civic technology platform. Not an emergency or official government reporting channel.
               </p>
@@ -217,6 +268,7 @@ function Layout({ children }: { children: ReactNode }) {
 }
 
 function HomePage() {
+  const { t } = useLanguage()
   const [recentReports, setRecentReports] = useState<PublicInfrastructureReport[]>([])
   const [activeCampaigns, setActiveCampaigns] = useState<PublicCampaign[]>([])
   const [verifiedOrgsCount, setVerifiedOrgsCount] = useState(0)
@@ -254,15 +306,12 @@ function HomePage() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <p className="eyebrow">REPORT. SUPPORT. BUILD.</p>
-            <h1>Community action for stronger communities.</h1>
-            <p className="hero-lead">
-              Report local infrastructure concerns, support verified community initiatives,
-              and help turn shared neighbourhood needs into visible, accountable progress.
-            </p>
+            <p className="eyebrow">{t('hero.eyebrow')}</p>
+            <h1>{t('hero.title')}</h1>
+            <p className="hero-lead">{t('hero.lead')}</p>
             <div className="hero-actions">
-              <Link className="button button-orange" to="/infrastructure/report">Report an Issue</Link>
-              <Link className="button button-outline" to="/aid">Support a Community</Link>
+              <Link className="button button-orange" to="/infrastructure/report">{t('hero.ctaReport')}</Link>
+              <Link className="button button-outline" to="/aid">{t('hero.ctaSupport')}</Link>
             </div>
             <div className="hero-trust-row">
               <span>Independent civic platform</span>
@@ -389,6 +438,7 @@ function HomePage() {
             <div className="home-card-grid">
               {recentReports.slice(0, 3).map((report) => (
                 <article className="home-report-card" key={report.id}>
+                  <CommunityCategoryArtwork category={report.category_name} />
                   <div className="home-card-meta">
                     <span className={`status-pill status-${report.status}`}>{report.status.replace('_', ' ')}</span>
                     <span className="report-ref">{report.reference}</span>
@@ -437,6 +487,7 @@ function HomePage() {
                 const progressPct = target > 0 ? Math.min(100, Math.round((fulfilled / target) * 100)) : 0
                 return (
                   <article className="home-campaign-card" key={campaign.id}>
+                    <CommunityCategoryArtwork category={campaign.category_name} />
                     <div className="home-card-meta">
                       <span className="aid-badge">{campaign.category_name}</span>
                       <span>{campaign.county_name ?? 'Kenya-wide'}</span>
@@ -631,15 +682,21 @@ function ExploreCommunitiesPage() {
           {loading && <p className="report-loading" role="status">Loading verified communities…</p>}
           {error && <p className="form-error" role="alert">{error}</p>}
           {!loading && !error && organisations.length === 0 && (
-            <div className="report-empty-state" role="status">
-              <h3>No verified organisations yet</h3>
-              <p>Approved organisation profiles will appear here.</p>
+            <div role="status">
+              <EmptyStateIllustration
+                variant="communities"
+                title="No verified organisations yet"
+                description="Approved organisation profiles will appear here."
+              />
             </div>
           )}
           {!loading && !error && organisations.length > 0 && filteredOrganisations.length === 0 && (
-            <div className="report-empty-state" role="status">
-              <h3>No matching communities</h3>
-              <p>Try a different organisation name, county or search term.</p>
+            <div role="status">
+              <EmptyStateIllustration
+                variant="communities"
+                title="No matching communities"
+                description="Try a different organisation name, county or search term."
+              />
             </div>
           )}
           {filteredOrganisations.length > 0 && (
@@ -647,7 +704,10 @@ function ExploreCommunitiesPage() {
               {filteredOrganisations.map((organisation) => (
                 <li key={organisation.id}>
                   <article className="organisation-public-card">
-                    <span className="report-status-badge report-status-verified">Verified</span>
+                    <div className="organisation-card-identity">
+                      <OrganisationIdentityMark name={organisation.name} />
+                      <span className="report-status-badge report-status-verified">Verified</span>
+                    </div>
                     <h3>{organisation.name}</h3>
                     {organisation.county_name && (
                       <p className="organisation-public-county">{organisation.county_name}</p>
@@ -847,6 +907,7 @@ function InfrastructurePage() {
                   {reports.map((report) => (
                     <li key={report.id}>
                       <article className="public-report-card">
+                        <CommunityCategoryArtwork category={report.category_name} />
                         <div className="public-report-card-meta">
                           <span>{report.category_name}</span>
                           <span className={`report-status-badge report-status-${report.status}`}>
@@ -1041,6 +1102,7 @@ function InfrastructureReportDetailPage() {
           )}
           {report && !loading && (
             <article className="infrastructure-detail-card">
+              <CommunityCategoryArtwork category={report.category_name} />
               <p className="eyebrow">APPROVED INFRASTRUCTURE REPORT</p>
               <div className="public-report-card-meta">
                 <span>{report.category_name}</span>
@@ -1090,7 +1152,136 @@ function emptyInfrastructureReportForm(): InfrastructureReportForm {
   }
 }
 
+function ReportLocationPicker({
+  latitude,
+  longitude,
+  onPick,
+  onClear,
+}: {
+  latitude: string
+  longitude: string
+  onPick: (lat: string, lng: string) => void
+  onClear: () => void
+}) {
+  const { showToast } = useToast()
+  const mapContainer = useRef<HTMLDivElement | null>(null)
+  const mapInstance = useRef<Leaflet.Map | null>(null)
+  const markerRef = useRef<Leaflet.CircleMarker | null>(null)
+  const onPickRef = useRef(onPick)
+  const [leaflet, setLeaflet] = useState<LeafletModule | null>(null)
+  const [locating, setLocating] = useState(false)
+
+  useEffect(() => {
+    onPickRef.current = onPick
+  }, [onPick])
+
+  useEffect(() => {
+    let active = true
+    import('leaflet')
+      .then((leafletModule) => {
+        if (!active || !mapContainer.current) return
+        const map = leafletModule.map(mapContainer.current, { scrollWheelZoom: false })
+          .setView([-0.4, 36.8], 6)
+        leafletModule.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 19,
+        }).addTo(map)
+        map.on('click', (event: Leaflet.LeafletMouseEvent) => {
+          const lat = event.latlng.lat.toFixed(6)
+          const lng = event.latlng.lng.toFixed(6)
+          onPickRef.current(lat, lng)
+        })
+        mapInstance.current = map
+        setLeaflet(leafletModule)
+      })
+      .catch(() => {
+        // Map tiles unavailable offline; manual coordinate inputs remain usable
+      })
+
+    return () => {
+      active = false
+      mapInstance.current?.remove()
+      mapInstance.current = null
+      markerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!leaflet || !mapInstance.current) return
+    const map = mapInstance.current
+    const lat = Number(latitude)
+    const lng = Number(longitude)
+
+    if (latitude.trim() && longitude.trim() && Number.isFinite(lat) && Number.isFinite(lng)) {
+      if (markerRef.current) {
+        markerRef.current.setLatLng([lat, lng])
+      } else {
+        markerRef.current = leaflet.circleMarker([lat, lng], {
+          color: '#123b68',
+          fillColor: '#f5a623',
+          fillOpacity: 0.95,
+          radius: 9,
+        }).addTo(map)
+      }
+      map.setView([lat, lng], Math.max(map.getZoom(), 13))
+    } else if (markerRef.current) {
+      markerRef.current.remove()
+      markerRef.current = null
+    }
+  }, [leaflet, latitude, longitude])
+
+  function handleUseCurrentLocation() {
+    if (!navigator.geolocation) {
+      showToast('Location detection is not supported by this browser.', 'error')
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false)
+        onPick(position.coords.latitude.toFixed(6), position.coords.longitude.toFixed(6))
+        showToast('Current location pinned on the map.')
+      },
+      () => {
+        setLocating(false)
+        showToast('Could not access your location. You can click the map instead.', 'error')
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    )
+  }
+
+  return (
+    <div className="location-picker">
+      <div className="location-picker-head">
+        <span>Pin location on map <span className="optional-label">(optional — click map to drop a pin)</span></span>
+        <div className="location-picker-actions">
+          <button
+            type="button"
+            className="location-picker-btn"
+            disabled={locating}
+            onClick={handleUseCurrentLocation}
+          >
+            {locating ? 'Locating…' : 'Use my current location'}
+          </button>
+          {(latitude || longitude) && (
+            <button type="button" className="location-picker-btn" onClick={onClear}>
+              Clear pin
+            </button>
+          )}
+        </div>
+      </div>
+      <div
+        ref={mapContainer}
+        className="location-picker-map"
+        role="region"
+        aria-label="Interactive map to pick infrastructure issue coordinates"
+      />
+    </div>
+  )
+}
+
 function InfrastructureReportPage() {
+  const { showToast } = useToast()
   const [categories, setCategories] = useState<InfrastructureCategory[]>([])
   const [counties, setCounties] = useState<CountyOption[]>([])
   const [subcounties, setSubcounties] = useState<SubCountyOption[]>([])
@@ -1255,6 +1446,7 @@ function InfrastructureReportPage() {
 
     try {
       setCreatedReport(await submitInfrastructureReport(data))
+      showToast('Infrastructure report submitted for review.')
     } catch (reason) {
       setError(formatApiError(reason))
     } finally {
@@ -1370,6 +1562,17 @@ function InfrastructureReportPage() {
                       onChange={(event) => updateField('location_detail', event.target.value)}
                     />
                   </label>
+
+                  <ReportLocationPicker
+                    latitude={form.latitude}
+                    longitude={form.longitude}
+                    onPick={(lat, lng) =>
+                      setForm((current) => ({ ...current, latitude: lat, longitude: lng }))
+                    }
+                    onClear={() =>
+                      setForm((current) => ({ ...current, latitude: '', longitude: '' }))
+                    }
+                  />
 
                   <div className="report-grid">
                     <label>
@@ -1861,6 +2064,7 @@ function ResetPasswordPage() {
 }
 
 function NotificationInbox() {
+  const { showToast } = useToast()
   const [notifications, setNotifications] = useState<UserNotification[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -1891,6 +2095,7 @@ function NotificationInbox() {
       setNotifications((current) => current.map((notification) => (
         notification.id === updatedNotification.id ? updatedNotification : notification
       )))
+      showToast('Notification marked as read.', 'info')
     } catch (reason) {
       setError(formatApiError(reason))
     } finally {
@@ -2015,6 +2220,7 @@ function AuditEventPanel() {
 
 function AccountDashboard() {
   const { user, logout, updateProfile } = useAuth()
+  const { showToast } = useToast()
   const navigate = useNavigate()
   const [reports, setReports] = useState<CitizenInfrastructureReport[]>([])
   const [reportsError, setReportsError] = useState<string | null>(null)
@@ -2029,6 +2235,7 @@ function AccountDashboard() {
   const [profileSaved, setProfileSaved] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [savingProfile, setSavingProfile] = useState(false)
+  const [activeTab, setActiveTab] = useState<'overview' | 'notifications' | 'reports' | 'community' | 'moderation' | 'admin'>('overview')
 
   useEffect(() => {
     let active = true
@@ -2058,6 +2265,7 @@ function AccountDashboard() {
     try {
       await updateProfile(profile)
       setProfileSaved(true)
+      showToast('Profile updated.')
     } catch (reason) {
       setProfileError(formatApiError(reason))
     } finally {
@@ -2078,132 +2286,261 @@ function AccountDashboard() {
     }
   }
 
+  const isStaffModerator = user.role === 'administrator' || user.role === 'field_verifier'
+  const isAdmin = user.role === 'administrator'
+  const hasCommunityTab = user.role === 'citizen' || user.role === 'organisation'
+
+  const reportStatusCounts = reports.reduce(
+    (acc, report) => {
+      acc[report.status] = (acc[report.status] ?? 0) + 1
+      return acc
+    },
+    {} as Record<string, number>,
+  )
+
   return (
     <Layout>
       <section className="account-section">
         <div className="container account-panel">
-          <p className="eyebrow">YOUR JENGAJAMII ACCOUNT</p>
-          <h1>Welcome, {user.first_name}</h1>
-          <p className="account-lead">Manage your profile, contribution offers, organisation campaigns and infrastructure reports.</p>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="profile-editor">
-            <h2>Edit profile</h2>
-            {profileError && <p className="form-error" role="alert">{profileError}</p>}
-            {profileSaved && <p className="profile-saved" role="status">Profile updated.</p>}
-            <form className="profile-form" onSubmit={handleProfileSubmit}>
-              <div className="form-row">
-                <label>
-                  First name
-                  <input
-                    autoComplete="given-name"
-                    required
-                    value={profile.first_name}
-                    onChange={(event) => setProfile((current) => ({ ...current, first_name: event.target.value }))}
-                  />
-                </label>
-                <label>
-                  Last name
-                  <input
-                    autoComplete="family-name"
-                    required
-                    value={profile.last_name}
-                    onChange={(event) => setProfile((current) => ({ ...current, last_name: event.target.value }))}
-                  />
-                </label>
+          <div className="dashboard-topbar">
+            <div>
+              <p className="eyebrow eyebrow-teal">YOUR JENGAJAMII ACCOUNT</p>
+              <div className="dashboard-title-row">
+                <h1>Welcome, {user.first_name}</h1>
+                <span className="dashboard-role-badge">{user.role.replace('_', ' ')}</span>
               </div>
-              <label>
-                Phone number <span className="optional-label">(optional)</span>
-                <input
-                  type="tel"
-                  autoComplete="tel"
-                  value={profile.phone_number}
-                  onChange={(event) => setProfile((current) => ({ ...current, phone_number: event.target.value }))}
-                />
-              </label>
-              <button className="button button-orange" type="submit" disabled={savingProfile}>
-                {savingProfile ? 'Saving profile…' : 'Save profile'}
-              </button>
-            </form>
-          </div>
-          <dl className="account-details">
-            <div><dt>Email</dt><dd>{user.email}</dd></div>
-            <div><dt>Account type</dt><dd>{user.role.replace('_', ' ')}</dd></div>
-            {user.phone_number && <div><dt>Phone</dt><dd>{user.phone_number}</dd></div>}
-          </dl>
-          <NotificationInbox />
-          {(user.role === 'citizen' || user.role === 'organisation') && (
-            <OrganisationApplicationPanel />
-          )}
-          {user.role === 'administrator' && <OrganisationReviewPanel />}
-          {user.role === 'organisation' && <CampaignManagementPanel />}
-          {user.role === 'administrator' && <CampaignReviewPanel />}
-          {user.role === 'administrator' && <AuditEventPanel />}
-          {user.role === 'citizen' && <CitizenContributionPanel />}
-          {user.role === 'organisation' && <OrganisationContributionPanel />}
-          <section className="citizen-reports" aria-labelledby="citizen-reports-title">
-            <div className="citizen-reports-heading">
-              <h2 id="citizen-reports-title">My infrastructure reports</h2>
-              {!loadingReports && !reportsError && (
-                <span>{reports.length} {reports.length === 1 ? 'report' : 'reports'}</span>
-              )}
+              <p className="account-lead">
+                Manage your profile, notifications, community contributions, and infrastructure reports.
+              </p>
             </div>
-            {loadingReports && <p className="report-loading" role="status">Loading your reports…</p>}
-            {reportsError && <p className="form-error" role="alert">{reportsError}</p>}
-            {!loadingReports && !reportsError && reports.length === 0 && (
-              <div className="report-empty-state" role="status">
-                <h3>No reports yet</h3>
-                <p>Reports you submit will appear here with their review history.</p>
-                <Link className="button button-orange" to="/infrastructure/report">Submit a report</Link>
+            <div className="dashboard-quick-actions">
+              <Link className="button button-orange" to="/infrastructure/report">Report an Issue</Link>
+              <button
+                className="button button-outline"
+                type="button"
+                onClick={() => void handleSignOut()}
+                disabled={submitting}
+              >
+                {submitting ? 'Signing out…' : 'Sign out'}
+              </button>
+            </div>
+          </div>
+
+          <nav className="dashboard-tabs" aria-label="Account sections">
+            <button
+              type="button"
+              className={`dashboard-tab ${activeTab === 'overview' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('overview')}
+            >
+              Overview &amp; Profile
+            </button>
+            <button
+              type="button"
+              className={`dashboard-tab ${activeTab === 'notifications' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('notifications')}
+            >
+              Notifications
+            </button>
+            <button
+              type="button"
+              className={`dashboard-tab ${activeTab === 'reports' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('reports')}
+            >
+              My Reports ({reports.length})
+            </button>
+            {hasCommunityTab && (
+              <button
+                type="button"
+                className={`dashboard-tab ${activeTab === 'community' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('community')}
+              >
+                {user.role === 'organisation' ? 'Campaigns & Offers' : 'Aid & Organisation'}
+              </button>
+            )}
+            {isStaffModerator && (
+              <button
+                type="button"
+                className={`dashboard-tab ${activeTab === 'moderation' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('moderation')}
+              >
+                Report Moderation
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                className={`dashboard-tab ${activeTab === 'admin' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('admin')}
+              >
+                Admin &amp; Audit
+              </button>
+            )}
+          </nav>
+
+          {error && <p className="form-error" role="alert">{error}</p>}
+
+          {activeTab === 'overview' && (
+            <div className="dashboard-tab-panel">
+              <div className="dashboard-summary-grid">
+                <article className="dashboard-summary-card">
+                  <span>Account role</span>
+                  <strong>{user.role.replace('_', ' ')}</strong>
+                </article>
+                <article className="dashboard-summary-card">
+                  <span>My submitted reports</span>
+                  <strong>{loadingReports ? '…' : reports.length}</strong>
+                </article>
+                <article className="dashboard-summary-card">
+                  <span>Verified / Resolved</span>
+                  <strong>
+                    {loadingReports
+                      ? '…'
+                      : (reportStatusCounts.verified ?? 0) + (reportStatusCounts.resolved ?? 0)}
+                  </strong>
+                </article>
               </div>
-            )}
-            {reports.length > 0 && (
-              <ul className="citizen-report-list">
-                {reports.map((report) => (
-                  <li key={report.id}>
-                    <article className="citizen-report-card">
-                      <div className="citizen-report-card-heading">
-                        <div>
-                          <p className="eyebrow">{report.reference} · {report.category_name}</p>
-                          <h3>{report.title}</h3>
-                        </div>
-                        <span className={`report-status-badge report-status-${report.status}`}>
-                          {getInfrastructureReportStatusLabel(report.status)}
-                        </span>
-                      </div>
-                      <p className="citizen-report-description">{report.description}</p>
-                      <dl className="citizen-report-meta">
-                        <div><dt>Location</dt><dd>{getInfrastructureReportLocation(report)}</dd></div>
-                        <div><dt>Submitted</dt><dd>{formatReportDate(report.submitted_at)}</dd></div>
-                      </dl>
-                      <section className="citizen-report-history" aria-label={`Status history for ${report.reference}`}>
-                        <h4>Status history</h4>
-                        <ol>
-                          {report.status_history.map((entry, index) => (
-                            <li key={`${entry.changed_at}-${entry.new_status}-${index}`}>
-                              <div>
-                                <strong>{getInfrastructureReportStatusLabel(entry.new_status)}</strong>
-                                {entry.previous_status && (
-                                  <span> from {getInfrastructureReportStatusLabel(entry.previous_status)}</span>
-                                )}
-                              </div>
-                              <p>{entry.note || 'Status updated.'}</p>
-                              <time dateTime={entry.changed_at}>{formatReportTimestamp(entry.changed_at)}</time>
-                            </li>
-                          ))}
-                        </ol>
-                      </section>
-                    </article>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          {(user.role === 'administrator' || user.role === 'field_verifier') && (
-            <InfrastructureModerationPanel canPublish={user.role === 'administrator'} />
+
+              <div className="profile-editor">
+                <h2>Edit profile</h2>
+                {profileError && <p className="form-error" role="alert">{profileError}</p>}
+                {profileSaved && <p className="profile-saved" role="status">Profile updated.</p>}
+                <form className="profile-form" onSubmit={handleProfileSubmit}>
+                  <div className="form-row">
+                    <label>
+                      First name
+                      <input
+                        autoComplete="given-name"
+                        required
+                        value={profile.first_name}
+                        onChange={(event) => setProfile((current) => ({ ...current, first_name: event.target.value }))}
+                      />
+                    </label>
+                    <label>
+                      Last name
+                      <input
+                        autoComplete="family-name"
+                        required
+                        value={profile.last_name}
+                        onChange={(event) => setProfile((current) => ({ ...current, last_name: event.target.value }))}
+                      />
+                    </label>
+                  </div>
+                  <label>
+                    Phone number <span className="optional-label">(optional)</span>
+                    <input
+                      type="tel"
+                      autoComplete="tel"
+                      value={profile.phone_number}
+                      onChange={(event) => setProfile((current) => ({ ...current, phone_number: event.target.value }))}
+                    />
+                  </label>
+                  <button className="button button-orange" type="submit" disabled={savingProfile}>
+                    {savingProfile ? 'Saving profile…' : 'Save profile'}
+                  </button>
+                </form>
+              </div>
+              <dl className="account-details">
+                <div><dt>Email</dt><dd>{user.email}</dd></div>
+                <div><dt>Account type</dt><dd>{user.role.replace('_', ' ')}</dd></div>
+                {user.phone_number && <div><dt>Phone</dt><dd>{user.phone_number}</dd></div>}
+              </dl>
+            </div>
           )}
-          <button className="button button-outline" type="button" onClick={() => void handleSignOut()} disabled={submitting}>
-            {submitting ? 'Signing out…' : 'Sign out'}
-          </button>
+
+          {activeTab === 'notifications' && (
+            <div className="dashboard-tab-panel">
+              <NotificationInbox />
+            </div>
+          )}
+
+          {activeTab === 'community' && hasCommunityTab && (
+            <div className="dashboard-tab-panel">
+              {(user.role === 'citizen' || user.role === 'organisation') && (
+                <OrganisationApplicationPanel />
+              )}
+              {user.role === 'organisation' && <CampaignManagementPanel />}
+              {user.role === 'citizen' && <CitizenContributionPanel />}
+              {user.role === 'organisation' && <OrganisationContributionPanel />}
+            </div>
+          )}
+
+          {activeTab === 'admin' && isAdmin && (
+            <div className="dashboard-tab-panel">
+              <OrganisationReviewPanel />
+              <CampaignReviewPanel />
+              <AuditEventPanel />
+            </div>
+          )}
+
+          {activeTab === 'reports' && (
+            <div className="dashboard-tab-panel">
+              <section className="citizen-reports" aria-labelledby="citizen-reports-title">
+                <div className="citizen-reports-heading">
+                  <h2 id="citizen-reports-title">My infrastructure reports</h2>
+                  {!loadingReports && !reportsError && (
+                    <span>{reports.length} {reports.length === 1 ? 'report' : 'reports'}</span>
+                  )}
+                </div>
+                {loadingReports && <p className="report-loading" role="status">Loading your reports…</p>}
+                {reportsError && <p className="form-error" role="alert">{reportsError}</p>}
+                {!loadingReports && !reportsError && reports.length === 0 && (
+                  <EmptyStateIllustration
+                    variant="reports"
+                    title="No reports yet"
+                    description="Reports you submit will appear here with their private review and status history."
+                    action={<Link className="button button-orange" to="/infrastructure/report">Submit a report</Link>}
+                  />
+                )}
+                {reports.length > 0 && (
+                  <ul className="citizen-report-list">
+                    {reports.map((report) => (
+                      <li key={report.id}>
+                        <article className="citizen-report-card">
+                          <div className="citizen-report-card-heading">
+                            <div>
+                              <p className="eyebrow">{report.reference} · {report.category_name}</p>
+                              <h3>{report.title}</h3>
+                            </div>
+                            <span className={`report-status-badge report-status-${report.status}`}>
+                              {getInfrastructureReportStatusLabel(report.status)}
+                            </span>
+                          </div>
+                          <p className="citizen-report-description">{report.description}</p>
+                          <dl className="citizen-report-meta">
+                            <div><dt>Location</dt><dd>{getInfrastructureReportLocation(report)}</dd></div>
+                            <div><dt>Submitted</dt><dd>{formatReportDate(report.submitted_at)}</dd></div>
+                          </dl>
+                          <section className="citizen-report-history" aria-label={`Status history for ${report.reference}`}>
+                            <h4>Status history</h4>
+                            <ol>
+                              {report.status_history.map((entry, index) => (
+                                <li key={`${entry.changed_at}-${entry.new_status}-${index}`}>
+                                  <div>
+                                    <strong>{getInfrastructureReportStatusLabel(entry.new_status)}</strong>
+                                    {entry.previous_status && (
+                                      <span> from {getInfrastructureReportStatusLabel(entry.previous_status)}</span>
+                                    )}
+                                  </div>
+                                  <p>{entry.note || 'Status updated.'}</p>
+                                  <time dateTime={entry.changed_at}>{formatReportTimestamp(entry.changed_at)}</time>
+                                </li>
+                              ))}
+                            </ol>
+                          </section>
+                        </article>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          )}
+
+          {activeTab === 'moderation' && isStaffModerator && (
+            <div className="dashboard-tab-panel">
+              <InfrastructureModerationPanel canPublish={user.role === 'administrator'} />
+            </div>
+          )}
         </div>
       </section>
     </Layout>
@@ -3401,6 +3738,7 @@ function CommunityAidPage() {
               {campaigns.map((campaign) => (
                 <li key={campaign.id}>
                   <article className="campaign-public-card">
+                    <CommunityCategoryArtwork category={campaign.category_name} />
                     <p className="eyebrow">
                       {campaign.category_name}{campaign.county_name ? ` · ${campaign.county_name}` : ''}
                     </p>
@@ -3445,9 +3783,12 @@ function CommunityAidPage() {
           {loadingOrganisations && <p className="report-loading" role="status">Loading verified organisations…</p>}
           {organisationError && <p className="form-error" role="alert">{organisationError}</p>}
           {!loadingOrganisations && !organisationError && organisations.length === 0 && (
-            <div className="report-empty-state" role="status">
-              <h3>No verified organisations yet</h3>
-              <p>Approved organisation profiles will appear here.</p>
+            <div role="status">
+              <EmptyStateIllustration
+                variant="communities"
+                title="No verified organisations yet"
+                description="Approved organisation profiles will appear here."
+              />
             </div>
           )}
           {organisations.length > 0 && (
@@ -3455,7 +3796,10 @@ function CommunityAidPage() {
               {organisations.map((organisation) => (
                 <li key={organisation.id}>
                   <article className="organisation-public-card">
-                    <span className="report-status-badge report-status-verified">Verified</span>
+                    <div className="organisation-card-identity">
+                      <OrganisationIdentityMark name={organisation.name} />
+                      <span className="report-status-badge report-status-verified">Verified</span>
+                    </div>
                     <h3>{organisation.name}</h3>
                     {organisation.county_name && (
                       <p className="organisation-public-county">{organisation.county_name}</p>
@@ -3525,15 +3869,18 @@ function ImpactPage() {
 
   return (
     <Layout>
-      <section className="module-hero">
-        <div className="container narrow">
-          <p className="eyebrow">TRANSPARENT COMMUNITY ACTION</p>
-          <h1>Impact starts with visible action.</h1>
-          <p>
-            Follow public infrastructure reports and administrator-approved community campaigns.
-            Fulfilled offers and direct monetary totals are reported by campaign organisations,
-            not independently audited or processed by JengaJamii.
-          </p>
+      <section className="module-hero impact-hero">
+        <div className="container impact-hero-grid">
+          <div className="impact-hero-copy">
+            <p className="eyebrow">TRANSPARENT COMMUNITY ACTION</p>
+            <h1>Impact starts with visible action.</h1>
+            <p>
+              Follow public infrastructure reports and administrator-approved community campaigns.
+              Fulfilled offers and direct monetary totals are reported by campaign organisations,
+              not independently audited or processed by JengaJamii.
+            </p>
+          </div>
+          <CommunityImpactIllustration />
         </div>
       </section>
       <section className="impact-overview-section" aria-labelledby="impact-overview-title">
@@ -3577,6 +3924,44 @@ function ImpactPage() {
               <p>Organisation-reported funds arranged outside JengaJamii</p>
             </article>
           </div>
+
+          {!loadingReports && !reportsError && reports.length > 0 && (
+            <div className="impact-chart-card" aria-label="Published report status distribution">
+              <div className="impact-chart-head">
+                <div>
+                  <p className="eyebrow eyebrow-teal">REPORT LIFECYCLE BREAKDOWN</p>
+                  <h3>Published report statuses</h3>
+                </div>
+                <span>{reports.length} total</span>
+              </div>
+              <div className="impact-status-bar" role="img" aria-label="Distribution of verified, referred, and resolved reports">
+                {(['verified', 'referred', 'resolved'] as const).map((statusKey) => {
+                  const count = reports.filter((report) => report.status === statusKey).length
+                  const pct = (count / reports.length) * 100
+                  if (pct === 0) return null
+                  return (
+                    <div
+                      key={statusKey}
+                      className={`impact-bar-segment seg-${statusKey}`}
+                      style={{ width: `${pct}%` }}
+                      title={`${getInfrastructureReportStatusLabel(statusKey)}: ${count}`}
+                    />
+                  )
+                })}
+              </div>
+              <div className="impact-chart-legend">
+                {(['verified', 'referred', 'resolved'] as const).map((statusKey) => {
+                  const count = reports.filter((report) => report.status === statusKey).length
+                  return (
+                    <div key={statusKey} className="impact-legend-item">
+                      <span className={`impact-legend-dot seg-${statusKey}`} aria-hidden="true" />
+                      <span>{getInfrastructureReportStatusLabel(statusKey)}: <strong>{count}</strong></span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </section>
       <section className="impact-activity-section" aria-labelledby="impact-activity-title">
@@ -3767,6 +4152,7 @@ function CommunityCampaignDetailPage() {
           )}
           {!loading && !error && campaign && (
             <>
+              <CommunityCategoryArtwork category={campaign.category_name} />
               <p className="eyebrow">
                 {campaign.category_name}{campaign.county_name ? ` · ${campaign.county_name}` : ''}
               </p>
@@ -4135,14 +4521,160 @@ function ProtectedAccountRoute() {
   return <AccountDashboard />
 }
 
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const parts: ReactNode[] = []
+  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  let key = 0
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index))
+    }
+    const token = match[0]
+    if (token.startsWith('**') && token.endsWith('**')) {
+      parts.push(<strong key={key++}>{token.slice(2, -2)}</strong>)
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      parts.push(<em key={key++}>{token.slice(1, -1)}</em>)
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      parts.push(<code key={key++}>{token.slice(1, -1)}</code>)
+    }
+    lastIndex = pattern.lastIndex
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex))
+  }
+  return parts
+}
+
+function FormattedAssistantResponse({ text }: { text: string }) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  const blocks: ReactNode[] = []
+  let bulletItems: string[] = []
+  let orderedItems: string[] = []
+  let paragraphLines: string[] = []
+  let key = 0
+
+  function flushParagraph() {
+    if (paragraphLines.length > 0) {
+      blocks.push(<p key={key++}>{renderInlineMarkdown(paragraphLines.join(' '))}</p>)
+      paragraphLines = []
+    }
+  }
+
+  function flushLists() {
+    if (bulletItems.length > 0) {
+      blocks.push(
+        <ul key={key++}>
+          {bulletItems.map((item, idx) => (
+            <li key={idx}>{renderInlineMarkdown(item)}</li>
+          ))}
+        </ul>,
+      )
+      bulletItems = []
+    }
+    if (orderedItems.length > 0) {
+      blocks.push(
+        <ol key={key++}>
+          {orderedItems.map((item, idx) => (
+            <li key={idx}>{renderInlineMarkdown(item)}</li>
+          ))}
+        </ol>,
+      )
+      orderedItems = []
+    }
+  }
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim()
+    if (!line) {
+      flushParagraph()
+      flushLists()
+      continue
+    }
+
+    const headingMatch = line.match(/^#{1,4}\s+(.+)$/)
+    if (headingMatch) {
+      flushParagraph()
+      flushLists()
+      blocks.push(<h4 key={key++}>{renderInlineMarkdown(headingMatch[1])}</h4>)
+      continue
+    }
+
+    const bulletMatch = line.match(/^[-*•]\s+(.+)$/)
+    if (bulletMatch) {
+      flushParagraph()
+      if (orderedItems.length > 0) flushLists()
+      bulletItems.push(bulletMatch[1])
+      continue
+    }
+
+    const orderedMatch = line.match(/^\d+[.)]\s+(.+)$/)
+    if (orderedMatch) {
+      flushParagraph()
+      if (bulletItems.length > 0) flushLists()
+      orderedItems.push(orderedMatch[1])
+      continue
+    }
+
+    flushLists()
+    paragraphLines.push(line)
+  }
+
+  flushParagraph()
+  flushLists()
+
+  return <div className="assistant-formatted">{blocks}</div>
+}
+
+const ASSISTANT_SUGGESTIONS: Record<AssistantTask, Record<AssistantLanguage, string[]>> = {
+  guidance: {
+    en: [
+      'What does JengaJamii do and how does it work?',
+      'How are infrastructure reports verified and published?',
+      'How do organisations apply for verification?',
+    ],
+    sw: [
+      'JengaJamii inafanya kazi gani?',
+      'Ripoti za miundombinu zinathibitishwa vipi?',
+      'Mashirika yanaweza kuomba uthibitisho vipi?',
+    ],
+  },
+  report_draft: {
+    en: [
+      'Help me draft a report about a flooded road with blocked drainage.',
+      'Help me report broken streetlights near a local primary school.',
+      'Draft a report for a damaged footbridge used by commuters.',
+    ],
+    sw: [
+      'Nisaidie kuandika ripoti kuhusu barabara iliyofurika na mitaro iliyoziba.',
+      'Nisaidie kuripoti taa za barabarani zilizoharibika karibu na shule.',
+    ],
+  },
+  campaign_draft: {
+    en: [
+      'Draft a campaign for clean water tanks at a community health centre.',
+      'Draft a campaign requesting school desks and volunteer carpenters.',
+    ],
+    sw: [
+      'Andaa kampeni ya matangi ya maji safi kwa kituo cha afya cha jamii.',
+      'Andaa kampeni ya kuomba madawati ya shule na wajitoleaji.',
+    ],
+  },
+}
+
 function AssistantPage() {
   const { user, loading } = useAuth()
+  const { lang } = useLanguage()
+  const { showToast } = useToast()
   const [task, setTask] = useState<AssistantTask>('guidance')
-  const [language, setLanguage] = useState<AssistantLanguage>('en')
+  const [language, setLanguage] = useState<AssistantLanguage>(lang)
   const [message, setMessage] = useState('')
   const [response, setResponse] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   if (loading) {
     return <Layout><div className="container loading-state" role="status">Loading assistant…</div></Layout>
@@ -4150,10 +4682,12 @@ function AssistantPage() {
   if (!user) return <Navigate to="/login?next=/assistant" replace />
 
   const canDraftCampaign = user.role === 'organisation'
+  const suggestions = ASSISTANT_SUGGESTIONS[task][language]
 
   async function submitMessage() {
     setError(null)
     setResponse('')
+    setCopied(false)
     setSubmitting(true)
     try {
       const result = await sendAssistantMessage({ task, language, message: message.trim() })
@@ -4174,62 +4708,150 @@ function AssistantPage() {
     void submitMessage()
   }
 
+  async function copyResponse() {
+    if (!response) return
+    try {
+      await navigator.clipboard.writeText(response)
+      setCopied(true)
+      showToast('Draft copied to clipboard.')
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+
   return (
     <Layout>
       <section className="assistant-section">
-        <div className="container narrow">
-          <p className="eyebrow">JENGAJAMII ASSISTANT</p>
-          <h1>Plan community action</h1>
-          <p className="auth-intro">
-            Get platform guidance or draft reporting and campaign language in English or Kiswahili.
-          </p>
-          <div className="assistant-card">
-            {error && <p className="form-error" role="alert">{error}</p>}
-            <form onSubmit={handleSubmitEvent}>
-              <label>
-                Mode
-                <select value={task} onChange={(event) => setTask(event.target.value as AssistantTask)}>
-                  <option value="guidance">Platform guidance</option>
-                  <option value="report_draft">Draft an infrastructure report</option>
-                  {canDraftCampaign && <option value="campaign_draft">Draft a community campaign</option>}
-                </select>
-              </label>
-              <label>
-                Language
-                <select value={language} onChange={(event) => setLanguage(event.target.value as AssistantLanguage)}>
-                  <option value="en">English</option>
-                  <option value="sw">Kiswahili</option>
-                </select>
-              </label>
-              <label>
-                What would you like help with?
-                <textarea
-                  rows={7}
-                  value={message}
-                  onChange={(event) => setMessage(event.target.value)}
-                  placeholder={
-                    task === 'report_draft'
-                      ? 'Describe the infrastructure issue, area and observed impact…'
-                      : task === 'campaign_draft'
-                        ? 'Describe the community need and available information…'
-                        : 'Ask how JengaJamii reporting or community support works…'
-                  }
-                />
-              </label>
-              <button className="button button-orange" type="submit" disabled={submitting}>
-                {submitting ? 'Preparing…' : 'Ask assistant'}
-              </button>
-            </form>
-            {response && (
-              <article className="assistant-response" aria-live="polite">
-                <p className="eyebrow">Assistant draft</p>
-                <div className="assistant-response-text">{response}</div>
-              </article>
+        <div className="container">
+          <div className="assistant-header">
+            <div>
+              <p className="eyebrow eyebrow-teal">JENGAJAMII ASSISTANT · ENGLISH &amp; KISWAHILI</p>
+              <h1>Plan community action</h1>
+              <p className="auth-intro">
+                Get clear platform guidance or draft structured infrastructure reports and community campaigns.
+              </p>
+            </div>
+            {task === 'report_draft' && (
+              <Link className="button button-outline" to="/infrastructure/report">
+                Open report form →
+              </Link>
             )}
-            <p className="assistant-disclaimer">
-              Review every draft before use. The assistant does not submit reports or campaigns,
-              process payments or replace local emergency services.
-            </p>
+          </div>
+
+          <div className="assistant-workspace">
+            <div className="assistant-card assistant-composer">
+              {error && <p className="form-error" role="alert">{error}</p>}
+              <form onSubmit={handleSubmitEvent}>
+                <div className="assistant-controls-row">
+                  <label>
+                    Mode
+                    <select value={task} onChange={(event) => setTask(event.target.value as AssistantTask)}>
+                      <option value="guidance">Platform guidance</option>
+                      <option value="report_draft">Draft an infrastructure report</option>
+                      {canDraftCampaign && <option value="campaign_draft">Draft a community campaign</option>}
+                    </select>
+                  </label>
+                  <label>
+                    Language
+                    <select value={language} onChange={(event) => setLanguage(event.target.value as AssistantLanguage)}>
+                      <option value="en">English</option>
+                      <option value="sw">Kiswahili</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div className="assistant-suggestions">
+                  <span className="assistant-suggestions-label">Try a starter prompt:</span>
+                  <div className="assistant-chip-row">
+                    {suggestions.map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        className="assistant-chip"
+                        onClick={() => setMessage(suggestion)}
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <label>
+                  What would you like help with?
+                  <textarea
+                    rows={6}
+                    value={message}
+                    onChange={(event) => setMessage(event.target.value)}
+                    placeholder={
+                      task === 'report_draft'
+                        ? 'Describe the infrastructure issue, area and observed impact…'
+                        : task === 'campaign_draft'
+                          ? 'Describe the community need and available information…'
+                          : 'Ask how JengaJamii reporting or community support works…'
+                    }
+                  />
+                </label>
+
+                <div className="assistant-submit-row">
+                  <button className="button button-orange" type="submit" disabled={submitting}>
+                    {submitting ? 'Preparing response…' : 'Ask assistant'}
+                  </button>
+                  {message && (
+                    <button
+                      type="button"
+                      className="button button-outline"
+                      disabled={submitting}
+                      onClick={() => {
+                        setMessage('')
+                        setError(null)
+                      }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </form>
+            </div>
+
+            <div className="assistant-card assistant-output-panel" aria-live="polite">
+              <div className="assistant-output-header">
+                <p className="eyebrow eyebrow-teal">
+                  {submitting ? 'PREPARING DRAFT…' : response ? 'ASSISTANT RESPONSE' : 'RESPONSE WORKSPACE'}
+                </p>
+                {response && (
+                  <button type="button" className="assistant-copy-btn" onClick={() => void copyResponse()}>
+                    {copied ? 'Copied!' : 'Copy text'}
+                  </button>
+                )}
+              </div>
+
+              {submitting ? (
+                <div className="assistant-skeleton" role="status">
+                  <div className="assistant-skeleton-line wide" />
+                  <div className="assistant-skeleton-line" />
+                  <div className="assistant-skeleton-line" />
+                  <div className="assistant-skeleton-line short" />
+                </div>
+              ) : response ? (
+                <article className="assistant-response">
+                  <FormattedAssistantResponse text={response} />
+                </article>
+              ) : (
+                <div className="assistant-empty">
+                  <h3>Your structured answer or draft will appear here</h3>
+                  <p>
+                    Choose a mode and language on the left, click a starter prompt or type your own
+                    question, and review the formatted guidance before using it.
+                  </p>
+                </div>
+              )}
+
+              <p className="assistant-disclaimer">
+                Review every draft before use. The assistant does not submit reports or campaigns,
+                process payments or replace local emergency services.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -4272,8 +4894,12 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <LanguageProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </ToastProvider>
+    </LanguageProvider>
   )
 }

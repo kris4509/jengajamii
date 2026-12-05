@@ -10,6 +10,10 @@ JengaJamii is a modular monolith with separate React and Django applications:
 - SQLite is used only for initial local development when PostgreSQL is not configured.
 - Leaflet is used for public report mapping.
 - External LLM requests are made only by the backend.
+- The frontend includes original SVG hero, page-category and footer artwork, responsive
+  navigation, English/Kiswahili language context, and accessible transient toast feedback. Public
+  report photos remain excluded from public responses; no campaign or organisation image fields
+  are currently provided by the API.
 
 ## Initial module boundaries
 
@@ -22,8 +26,11 @@ and carries citizen, organisation, field-verifier or administrator role labels.
 
 Locations, categories, reports, images, status history, assignments and verification.
 The initial Django models cover categories, reports, images, status history and
-county/sub-county/ward locations. Reference-data records are manageable through Django admin and
-must be loaded from a maintained source. Authenticated report submission accepts up to five
+county/sub-county/ward locations. The idempotent `seed_reference_data` management command creates
+the 47 county records, representative sub-county/ward records for selected counties, and initial
+infrastructure and campaign categories. It is a starter dataset, not a complete nationwide
+sub-county and ward directory; maintain and verify location reference data before operational use.
+Authenticated report submission accepts up to five
 JPEG, PNG or WebP images (5 MiB each); embedded metadata is retained, and submission responses
 do not expose image URLs. Field verifiers and administrators can change report status through a
 controlled, atomic transition endpoint; citizens and organisations cannot moderate reports.
@@ -33,6 +40,10 @@ The authenticated `/api/v1/infrastructure/my-reports/` endpoint returns only the
 including private submissions and their status history; it omits reporter details and image URLs.
 Field verifiers and administrators can review reports and apply allowed status transitions.
 Publication is restricted to administrators and verified, referred, or resolved reports.
+The report form supports a ward/landmark location and optional map coordinates. Users can select
+a map point manually or request the browser's current location after granting permission; the
+coordinates are included only when the report is submitted. The app does not collect location in
+the background.
 
 ### Community Aid
 
@@ -77,6 +88,17 @@ accounts. Provider credentials and request payloads are not exposed to the front
 does not read private account/report/campaign/contribution records, submit data on the user's behalf,
 process payments or verify emergencies. It returns provider-unavailable and provider-failure states
 explicitly rather than presenting a fabricated successful draft.
+The assistant page also provides task-specific starter prompts, a formatted response workspace,
+loading feedback and a copy-to-clipboard action. The AI response language can be selected
+independently of the site's language setting.
+
+### Frontend language and feedback
+
+The site language selector currently translates the primary navigation and homepage content into
+English or Kiswahili and persists the selection in browser local storage. This is a partial UI
+translation: forms, dashboards, help content and most other page copy remain English. The reusable
+toast provider displays dismissible success, error or informational feedback for selected actions;
+it is separate from the persistent in-app notification inbox described below.
 
 ## Security model
 
@@ -115,6 +137,10 @@ organisation-managed status transitions.
 ## API design
 
 REST resources use `/api/v1/` conventions. Infrastructure reports support authenticated creation, public listing/detail reads at `/api/v1/infrastructure/reports/`, authenticated owner-only reads at `/api/v1/infrastructure/my-reports/`, and verifier/administrator moderation reads at `/api/v1/infrastructure/moderation/reports/`. Public list reads accept search, category, status and location filters. Status transitions are restricted to field verifiers and administrators; publishing is administrator-only and limited to verified, referred, or resolved reports. Campaign resources include public approved-only list/detail reads at `/api/v1/campaigns/`, verified-organisation management at `/api/v1/campaigns/mine/`, and administrator review at `/api/v1/campaigns/review/`. Categories are publicly readable and administrator-managed through Django admin.
+
+Run `python manage.py seed_reference_data` from the backend directory to add missing starter
+county, representative ward/sub-county, infrastructure category and campaign category records.
+The command uses `get_or_create`, so rerunning it does not overwrite existing reference entries.
 
 Contribution routes include citizen offer creation at
 `/api/v1/contributions/campaigns/<campaign_id>/`, private contributor history at

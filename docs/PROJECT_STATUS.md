@@ -39,6 +39,11 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Verified organisations can accept, decline and fulfil their campaign offers. Contact details remain private to the contributor and campaign-owning organisation for coordination.
 - Public campaign and Impact progress shows only organisation-reported fulfilled totals and counts; the platform never processes or holds funds.
 - Authenticated backend AI assistant with English and Kiswahili guidance, report and organisation campaign drafting, provider configuration/failure handling and role restrictions.
+- Recent interface additions: responsive mobile navigation, branded community illustrations, a persistent EN/SW selector for translated navigation and homepage content, and reusable accessible toast feedback. Translation is partial; most forms and dashboards remain English.
+- Infrastructure report location picker supports manual map pins and optional browser geolocation after user permission; coordinates are submitted with the report only when selected.
+- AI assistant has starter prompts, formatted draft output, loading feedback and a copy-to-clipboard action.
+- `python manage.py seed_reference_data` idempotently adds all 47 Kenyan counties, representative ward/sub-county samples for selected counties, and starter infrastructure/campaign categories. Ward and sub-county data is not a complete national directory.
+- Visual refresh adds an expanded community hero, responsive panoramic navy footer artwork, category-specific original SVGs for public reports and campaigns, organisation identity marks, and an impact-page illustration. These assets use existing public fields and do not expose uploaded report photos or require API changes.
 - Private in-app notifications for report status, organisation application decisions, campaign decisions and contribution status; users can mark only their own items read.
 - Audited report moderation/publication, organisation and campaign reviews, and contribution status changes. Audit history is administrator-only and available in the account dashboard.
 - Seventy backend tests, frontend build/lint verification and clean Python diagnostics.
@@ -53,10 +58,10 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 - PostgreSQL/PostGIS is not yet configured.
 - The earlier generated SQLite database predates the custom user model; the current local setup uses `jengajamii.sqlite3`.
-- Demonstration accounts and seed data do not exist.
+- Fictional demonstration accounts and demo fixtures do not exist; the separate reference-data seed command supplies starter locations and categories.
 - Password reset email uses the development console backend until production mail is configured.
 - `python manage.py check --deploy` is not production-ready yet: email, secret-key and HTTPS/HSTS settings need deployment configuration.
-- County, sub-county, ward and category rows are not seeded; administrators must load maintained reference data.
+- The included county/ward/category seed data is starter data only; administrators must verify and load maintained, complete reference data before operational use.
 - Uploaded report images retain embedded metadata and are not exposed through a public report API.
 - Contribution fulfilment and monetary progress are self-reported by organisations and are not independently audited.
 

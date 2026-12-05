@@ -52,6 +52,8 @@
 
 - [x] Create infrastructure category, report, status-history and Kenyan location models with generated report references.
 - [x] Implement authenticated report submission, validation and image uploads.
+- [x] Add an idempotent management command for Kenyan counties, representative sub-county/ward data, and initial infrastructure/campaign categories.
+- [x] Add optional manual map pin and permission-based current-location selection to report submission.
 - [x] Record controlled report status transitions with the acting user and history entry.
 - [x] Build public report listing, detail, search, filters and map for approved reports.
 - [x] Build citizen report dashboard with private report details and status history.
@@ -97,6 +99,7 @@
 - [x] Test all reporting, organisation, campaign and contribution workflows.
 - [x] Test uploads, validation, mobile responsiveness and broken links.
 - [x] Review API permissions, error handling and secrets.
+- [x] Add responsive JengaJamii hero/footer artwork and original, category-aware visuals across public report, campaign, organisation and impact pages without changing API privacy contracts.
 - [x] Resolve critical bugs.
 
 ## Phase 10 - Deployment and Demonstration
@@ -104,5 +107,5 @@
 - [ ] Document production environment configuration.
 - [ ] Configure production database and secure file storage.
 - [ ] Deploy frontend and backend and verify production workflows.
-- [ ] Add fictional seed data and demo accounts, never automatically in production.
+- [ ] Add fictional demo data and accounts, never automatically in production (starter geographic/category data is available through `seed_reference_data`).
 - [ ] Document reset/reseed instructions and demonstration walkthrough.
