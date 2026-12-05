@@ -8,6 +8,8 @@ from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from activity.models import Notification
+from activity.services import notify_user, record_audit_event
 from accounts.models import User
 from campaigns.models import Campaign
 from organisations.models import OrganisationProfile
@@ -152,6 +154,7 @@ class OrganisationContributionStatusView(APIView):
                 {'detail': 'This contribution cannot move to the requested status.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        previous_status = contribution.status
         if new_status == Contribution.Status.ACCEPTED:
             contribution.accepted_at = timezone.now()
         elif new_status == Contribution.Status.FULFILLED:
@@ -159,5 +162,22 @@ class OrganisationContributionStatusView(APIView):
         contribution.status = new_status
         contribution.save(
             update_fields=('status', 'accepted_at', 'fulfilled_at', 'updated_at')
+        )
+        record_audit_event(
+            request.user,
+            action='contribution.status_changed',
+            entity_type='contribution',
+            entity_id=contribution.pk,
+            summary=f'Contribution for "{contribution.campaign.title}" updated.',
+            details={'from': previous_status, 'to': contribution.status},
+        )
+        notify_user(
+            contribution.contributor,
+            kind=Notification.Kind.CONTRIBUTION_STATUS,
+            title='Contribution offer updated',
+            message=(
+                f'Your offer to "{contribution.campaign.title}" was '
+                f'{Contribution.Status(contribution.status).label.lower()}.'
+            ),
         )
         return Response(OrganisationContributionSerializer(contribution).data)

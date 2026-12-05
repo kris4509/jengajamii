@@ -6,10 +6,10 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Current development status
 
-- **Current phase:** Phase 8 - Administration and Notifications
-- **Last completed task:** AI Assistant
-- **Next task:** Complete administrator dashboards and notifications
-- **Overall completion estimate:** 30%
+- **Current phase:** Phase 9 - Quality Assurance and Security
+- **Last completed task:** Administration and Notifications
+- **Next task:** Complete cross-workflow QA and security review
+- **Overall completion estimate:** 35%
 
 ## Completed functionality
 
@@ -39,12 +39,14 @@ JengaJamii is an independent community platform for reporting infrastructure con
 - Verified organisations can accept, decline and fulfil their campaign offers. Contact details remain private to the contributor and campaign-owning organisation for coordination.
 - Public campaign and Impact progress shows only organisation-reported fulfilled totals and counts; the platform never processes or holds funds.
 - Authenticated backend AI assistant with English and Kiswahili guidance, report and organisation campaign drafting, provider configuration/failure handling and role restrictions.
-- Sixty-five backend tests, frontend build/lint verification and clean Python diagnostics.
+- Private in-app notifications for report status, organisation application decisions, campaign decisions and contribution status; users can mark only their own items read.
+- Audited report moderation/publication, organisation and campaign reviews, and contribution status changes. Audit history is administrator-only and available in the account dashboard.
+- Sixty-eight backend tests, frontend build/lint verification and clean Python diagnostics.
 
 ## Outstanding functionality
 
 - Field-verifier assignment workflow.
-- Notifications, audit logs and deployment.
+- Field-verifier assignment and deployment.
 
 ## Known issues and limitations
 
@@ -59,4 +61,4 @@ JengaJamii is an independent community platform for reporting infrastructure con
 
 ## Next recommended action
 
-Begin Phase 8: complete administrator dashboards and notification workflows.
+Begin Phase 9: perform cross-workflow QA and security review.

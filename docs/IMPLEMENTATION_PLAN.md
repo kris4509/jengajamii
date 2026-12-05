@@ -86,9 +86,10 @@
 
 ## Phase 8 - Administration and Notifications
 
-- [ ] Complete administrator dashboards and moderation workflows.
-- [ ] Add audit logs and relevant notifications.
-- [ ] Test administrative permissions.
+- [x] Complete administrator dashboards and moderation workflows.
+- [x] Add administrator audit history for moderation, review, publication and contribution status events.
+- [x] Add private in-app notifications for report status, organisation review, campaign review and contribution status.
+- [x] Test administrative and notification ownership permissions.
 
 ## Phase 9 - Quality Assurance and Security
 

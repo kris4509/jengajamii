@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.test import APIClient, APITestCase
 
+from activity.models import AuditEvent, Notification
 from accounts.models import User
 from infrastructure.models import County
 
@@ -250,6 +251,18 @@ class OrganisationApiTests(APITestCase):
         self.assertEqual(review_result['status'], OrganisationProfile.Status.VERIFIED)
         self.assertEqual(review_result['review_note'], '')
         self.assertEqual(self.applicant.role, User.Role.ORGANISATION)
+        notification = Notification.objects.get(recipient=self.applicant)
+        self.assertEqual(notification.kind, Notification.Kind.ORGANISATION_REVIEW)
+        self.assertIn('verified', notification.message)
+        audit_event = AuditEvent.objects.get(
+            entity_type=AuditEvent.EntityType.ORGANISATION_APPLICATION,
+            entity_id=pending_profile.pk,
+        )
+        self.assertEqual(audit_event.actor, administrator)
+        self.assertEqual(audit_event.details, {
+            'from': OrganisationProfile.Status.PENDING,
+            'to': OrganisationProfile.Status.VERIFIED,
+        })
         self.assertEqual(public_response.status_code, status.HTTP_200_OK)
         public_profiles = response_list(public_response)
         self.assertEqual(len(public_profiles), 1)

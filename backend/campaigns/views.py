@@ -11,6 +11,8 @@ from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from activity.models import Notification
+from activity.services import notify_user, record_audit_event
 from accounts.models import User
 from contributions.models import Contribution
 from organisations.models import OrganisationProfile
@@ -146,9 +148,32 @@ class CampaignReviewView(APIView):
         )
         serializer = CampaignDecisionSerializer(campaign, data=request.data)
         serializer.is_valid(raise_exception=True)
+        previous_status = campaign.status
         reviewed_campaign = cast(
             Campaign,
             serializer.save(reviewed_by=request.user, reviewed_at=timezone.now()),
+        )
+        record_audit_event(
+            request.user,
+            action='campaign.reviewed',
+            entity_type='campaign',
+            entity_id=reviewed_campaign.pk,
+            summary=f'Campaign "{reviewed_campaign.title}" reviewed.',
+            details={'from': previous_status, 'to': reviewed_campaign.status},
+        )
+        notify_user(
+            reviewed_campaign.organisation.user,
+            kind=Notification.Kind.CAMPAIGN_REVIEW,
+            title='Campaign review complete',
+            message=(
+                f'Your campaign "{reviewed_campaign.title}" was '
+                f'{Campaign.Status(reviewed_campaign.status).label.lower()}.'
+                + (
+                    f' Review note: {reviewed_campaign.review_note}'
+                    if reviewed_campaign.review_note
+                    else ''
+                )
+            ),
         )
         return Response(CampaignReviewQueueSerializer(reviewed_campaign).data)
 

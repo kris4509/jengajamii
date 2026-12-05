@@ -12,6 +12,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.test import APIClient, APITestCase
 
+from activity.models import AuditEvent, Notification
 from accounts.models import User
 
 from .models import (
@@ -700,6 +701,22 @@ class InfrastructureApiTests(APITestCase):
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
                 report.refresh_from_db()
                 self.assertTrue(report.is_public)
+                repeated_publication = cast(
+                    Response,
+                    self.api_client.patch(
+                        reverse('infrastructure:report-publication', args=(report.pk,)),
+                        {'is_public': True},
+                        format='json',
+                    ),
+                )
+                self.assertEqual(repeated_publication.status_code, status.HTTP_200_OK)
+                self.assertEqual(
+                    AuditEvent.objects.filter(
+                        action='report.publication_changed',
+                        entity_id=report.pk,
+                    ).count(),
+                    1,
+                )
 
     def test_report_publication_requires_csrf(self):
         report = self.create_report_with_initial_history(
@@ -786,6 +803,23 @@ class InfrastructureApiTests(APITestCase):
         self.assertEqual(
             InfrastructureReportStatusHistory.objects.filter(report=report).count(),
             3,
+        )
+        self.assertEqual(
+            Notification.objects.filter(
+                recipient=self.reporter,
+                kind=Notification.Kind.REPORT_STATUS,
+            ).count(),
+            2,
+        )
+        audit_events = AuditEvent.objects.filter(
+            entity_type=AuditEvent.EntityType.REPORT,
+            entity_id=report.pk,
+            action='report.status_changed',
+        )
+        self.assertEqual(audit_events.count(), 2)
+        self.assertSetEqual(
+            set(audit_events.values_list('actor_email', flat=True)),
+            {verifier.email, administrator.email},
         )
         verification_history = InfrastructureReportStatusHistory.objects.get(
             report=report,

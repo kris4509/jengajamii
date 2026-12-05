@@ -102,6 +102,14 @@
 - **Reason:** Allow organisations to coordinate support while keeping payment custody and transaction processing out of the platform.
 - **Consequences:** Contributions begin pending. The owning organisation may accept or decline a pending contribution, and may mark an accepted contribution fulfilled or declined. Contributors may withdraw while a contribution is pending, but not after acceptance. The campaign-owning organisation can see contributor contact details for coordination; contributors can see the organisation's contact email privately after acceptance. Public campaign progress shows only organisation-marked fulfilled monetary totals and counts, never contributor identities, descriptions or pending pledges. Progress is an organisation-reported record, not an independent audit.
 
+## 2026-12-05
+
+### In-app notifications and audit history
+
+- **Decision:** Use in-app notifications only for report status changes, organisation application decisions, campaign decisions, and contribution status updates. Keep notifications private to the affected account. Record moderation, review, publication and contribution status changes in an audit history visible only to administrators.
+- **Reason:** Provide actionable workflow updates without requiring email delivery configuration, while keeping a central record of privileged actions.
+- **Consequences:** Users may list and mark read only their own notifications. The audit API and dashboard show the latest 100 events and store actor, target, action, summary and status/publication changes without copying report or contribution descriptions. Email notifications are not enabled.
+
 ### AI assistant integration
 
 - **Decision:** Keep provider credentials and LLM calls in Django. The assistant accepts guidance, report-draft and organisation campaign-draft tasks, and supports English or Kiswahili responses.

@@ -25,9 +25,9 @@ JengaJamii is an independent community platform for infrastructure reporting and
 
 ## 4. Current implementation status
 
-Phases 2 through 7 are complete, including Infrastructure Watch, organisation verification,
-campaigns, public community pages, contributions and transparency, and the AI assistant.
-Phase 8, administration and notifications, is next.
+Phases 2 through 8 are complete, including Infrastructure Watch, organisation verification,
+campaigns, public community pages, contributions and transparency, the AI assistant, and
+administration and notifications. Phase 9, quality assurance and security, is next.
 
 ## 5. Completed features
 
@@ -42,14 +42,15 @@ Citizens can submit one organisation application and edit pending applications. 
 Verified organisations can create and edit campaign drafts, submit them for review, and edit rejected campaigns for resubmission. Administrators alone approve or reject pending campaigns; rejection requires a reason. Editing an approved campaign hides it until it is resubmitted and approved again. Public campaign list/detail pages include only approved campaigns from verified organisations and do not expose applicant contact or internal review data. Monetary targets are informational KES amounts, and campaigns may also list non-cash needs; the platform does not handle funds.
 Signed-in citizens can offer monetary pledges, goods, services or volunteer time to approved campaigns. Offers remain private and can be withdrawn while pending. Verified campaign owners can accept or decline pending offers, and mark accepted offers fulfilled or declined. Contributors see the organisation's contact email privately after acceptance; organisations see contributor contact details for coordination. Public campaign progress contains only fulfilled monetary amounts and fulfilled offer counts, and is organisation-reported rather than independently audited.
 The signed-in AI assistant provides platform guidance and report/campaign drafting in English or Kiswahili. Provider credentials remain in Django environment settings. Campaign drafting is organisation-only; report drafting and guidance are available to authenticated users. The assistant never creates records or reads private records and returns explicit provider configuration/failure errors.
+The account dashboard provides private in-app notifications for report status changes, organisation application decisions, campaign decisions and contribution status updates. Each user can list and mark read only their own notifications. The administrator dashboard also displays the latest 100 audit events; only administrator accounts can read them. Audited events include report status/publication changes, organisation/campaign reviews and contribution status changes. Email notifications are intentionally not enabled.
 
 ## 6. Incomplete features
 
-Notifications, audit logs, field-verifier assignment and deployment work remain incomplete.
+Field-verifier assignment and deployment work remain incomplete.
 
 ## 7. Next task
 
-Begin Phase 8: complete administrator dashboards and notification workflows.
+Begin Phase 9: run cross-workflow quality assurance and security review.
 
 ## 8. Known bugs
 
@@ -95,4 +96,4 @@ Use the `.env.example` files. For Groq, copy `backend/.env.example` to `backend/
 
 ## 15. Exact next task
 
-Begin Phase 8: implement administrator and notification workflows through role-restricted Django APIs and frontend panels.
+Begin Phase 9: review cross-workflow permissions, privacy, error handling, uploads, responsiveness and deployment readiness.

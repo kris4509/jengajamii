@@ -11,6 +11,7 @@ import {
   createOrganisationApplication,
   confirmPasswordReset,
   formatApiError,
+  getAuditEvents,
   getCampaignCategories,
   getCampaignReviewQueue,
   getCitizenInfrastructureReports,
@@ -19,6 +20,7 @@ import {
   getInfrastructureModerationReports,
   getMyCampaigns,
   getMyContributions,
+  getMyNotifications,
   getOrganisationContributions,
   getOrganisationApplication,
   getOrganisationReviewQueue,
@@ -40,10 +42,12 @@ import {
   updateCampaign,
   updateOrganisationContributionStatus,
   updateOrganisationApplication,
+  markNotificationRead,
   withdrawContribution,
   sendAssistantMessage,
 } from './auth/api'
 import type {
+  AuditEvent,
   Campaign,
   CampaignCategory,
   CampaignInput,
@@ -70,6 +74,7 @@ import type {
   WardOption,
   AssistantLanguage,
   AssistantTask,
+  UserNotification,
 } from './auth/api'
 import { useAuth } from './auth/useAuth'
 import './App.css'
@@ -1494,6 +1499,159 @@ function ResetPasswordPage() {
   )
 }
 
+function NotificationInbox() {
+  const [notifications, setNotifications] = useState<UserNotification[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [updatingId, setUpdatingId] = useState<number | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getMyNotifications()
+      .then((loadedNotifications) => {
+        if (active) setNotifications(loadedNotifications)
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function markRead(notificationId: number) {
+    setError(null)
+    setUpdatingId(notificationId)
+    try {
+      const updatedNotification = await markNotificationRead(notificationId)
+      setNotifications((current) => current.map((notification) => (
+        notification.id === updatedNotification.id ? updatedNotification : notification
+      )))
+    } catch (reason) {
+      setError(formatApiError(reason))
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  const unreadCount = notifications.filter((notification) => notification.read_at === null).length
+
+  return (
+    <section className="activity-panel" aria-labelledby="notification-inbox-title">
+      <div className="activity-panel-heading">
+        <div>
+          <h2 id="notification-inbox-title">Notifications</h2>
+          <p>Private updates about your JengaJamii activity.</p>
+        </div>
+        {!loading && !error && <span>{unreadCount} unread</span>}
+      </div>
+      {loading && <p className="report-loading" role="status">Loading notifications…</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {!loading && !error && notifications.length === 0 && (
+        <div className="report-empty-state" role="status">
+          <h3>You’re all caught up</h3>
+          <p>Updates about reports, applications, campaigns and contributions will appear here.</p>
+        </div>
+      )}
+      {notifications.length > 0 && (
+        <ul className="activity-list">
+          {notifications.map((notification) => (
+            <li key={notification.id}>
+              <article className={`activity-card${notification.read_at ? ' activity-card-read' : ''}`}>
+                <div className="activity-card-heading">
+                  <h3>{notification.title}</h3>
+                  <time dateTime={notification.created_at}>
+                    {formatReportTimestamp(notification.created_at)}
+                  </time>
+                </div>
+                <p>{notification.message}</p>
+                {notification.read_at === null && (
+                  <button
+                    className="button button-outline"
+                    type="button"
+                    disabled={updatingId !== null}
+                    onClick={() => void markRead(notification.id)}
+                  >
+                    {updatingId === notification.id ? 'Saving…' : 'Mark as read'}
+                  </button>
+                )}
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function AuditEventPanel() {
+  const [events, setEvents] = useState<AuditEvent[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getAuditEvents()
+      .then((loadedEvents) => {
+        if (active) setEvents(loadedEvents)
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(formatApiError(reason))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return (
+    <section className="activity-panel" aria-labelledby="audit-events-title">
+      <div className="activity-panel-heading">
+        <div>
+          <h2 id="audit-events-title">Recent moderation activity</h2>
+          <p>Latest 100 status, review and publication actions.</p>
+        </div>
+      </div>
+      {loading && <p className="report-loading" role="status">Loading audit events…</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {!loading && !error && events.length === 0 && (
+        <div className="report-empty-state" role="status">
+          <h3>No moderation activity yet</h3>
+          <p>Administrator and verifier actions will be recorded here.</p>
+        </div>
+      )}
+      {events.length > 0 && (
+        <ul className="activity-list">
+          {events.map((event) => (
+            <li key={event.id}>
+              <article className="activity-card activity-card-read">
+                <div className="activity-card-heading">
+                  <h3>{event.summary}</h3>
+                  <time dateTime={event.created_at}>
+                    {formatReportTimestamp(event.created_at)}
+                  </time>
+                </div>
+                <p>{event.action.replaceAll('.', ' ')} · {event.entity_type.replaceAll('_', ' ')} #{event.entity_id}</p>
+                <p className="optional-label">
+                  By {event.actor_email || 'Account unavailable'}
+                  {event.details.from !== undefined && event.details.to !== undefined
+                    ? ` · ${event.details.from} → ${event.details.to}`
+                    : ''}
+                </p>
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 function AccountDashboard() {
   const { user, logout, updateProfile } = useAuth()
   const navigate = useNavigate()
@@ -1611,12 +1769,14 @@ function AccountDashboard() {
             <div><dt>Account type</dt><dd>{user.role.replace('_', ' ')}</dd></div>
             {user.phone_number && <div><dt>Phone</dt><dd>{user.phone_number}</dd></div>}
           </dl>
+          <NotificationInbox />
           {(user.role === 'citizen' || user.role === 'organisation') && (
             <OrganisationApplicationPanel />
           )}
           {user.role === 'administrator' && <OrganisationReviewPanel />}
           {user.role === 'organisation' && <CampaignManagementPanel />}
           {user.role === 'administrator' && <CampaignReviewPanel />}
+          {user.role === 'administrator' && <AuditEventPanel />}
           {user.role === 'citizen' && <CitizenContributionPanel />}
           {user.role === 'organisation' && <OrganisationContributionPanel />}
           <section className="citizen-reports" aria-labelledby="citizen-reports-title">

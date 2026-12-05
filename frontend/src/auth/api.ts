@@ -239,6 +239,33 @@ export interface AssistantResponse {
   language: AssistantLanguage
 }
 
+export type NotificationKind =
+  | 'report_status'
+  | 'organisation_review'
+  | 'campaign_review'
+  | 'contribution_status'
+
+export interface UserNotification {
+  id: number
+  kind: NotificationKind
+  title: string
+  message: string
+  target_url: string
+  created_at: string
+  read_at: string | null
+}
+
+export interface AuditEvent {
+  id: number
+  actor_email: string
+  action: string
+  entity_type: 'report' | 'organisation_application' | 'campaign' | 'contribution'
+  entity_id: number
+  summary: string
+  details: Record<string, string | number | boolean>
+  created_at: string
+}
+
 interface ApiErrorBody {
   detail?: string
   [key: string]: unknown
@@ -256,6 +283,7 @@ const organisationsUrl = `${apiUrl}/organisations`
 const campaignsUrl = `${apiUrl}/campaigns`
 const contributionsUrl = `${apiUrl}/contributions`
 const assistantUrl = `${apiUrl}/assistant`
+const activityUrl = `${apiUrl}/activity`
 let csrfToken: string | null = null
 
 export class ApiError extends Error {
@@ -623,6 +651,22 @@ export function sendAssistantMessage(
     method: 'POST',
     body: input,
   })
+}
+
+export function getMyNotifications(): Promise<UserNotification[]> {
+  return request<UserNotification[]>(activityUrl, 'notifications/')
+}
+
+export function markNotificationRead(notificationId: number): Promise<UserNotification> {
+  return request<UserNotification>(
+    activityUrl,
+    `notifications/${notificationId}/read/`,
+    { method: 'PATCH' },
+  )
+}
+
+export function getAuditEvents(): Promise<AuditEvent[]> {
+  return request<AuditEvent[]>(activityUrl, 'audit-events/')
 }
 
 export function formatApiError(error: unknown): string {

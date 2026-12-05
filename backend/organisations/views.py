@@ -8,6 +8,8 @@ from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from activity.models import Notification
+from activity.services import notify_user, record_audit_event
 from accounts.models import User
 
 from .models import OrganisationProfile
@@ -108,9 +110,32 @@ class OrganisationReviewView(APIView):
         )
         serializer = OrganisationDecisionSerializer(profile, data=request.data)
         serializer.is_valid(raise_exception=True)
+        previous_status = profile.status
         reviewed_profile = cast(
             OrganisationProfile,
             serializer.save(reviewed_by=request.user, reviewed_at=timezone.now()),
+        )
+        record_audit_event(
+            request.user,
+            action='organisation_application.reviewed',
+            entity_type='organisation_application',
+            entity_id=reviewed_profile.pk,
+            summary=f'Organisation application "{reviewed_profile.name}" reviewed.',
+            details={'from': previous_status, 'to': reviewed_profile.status},
+        )
+        notify_user(
+            reviewed_profile.user,
+            kind=Notification.Kind.ORGANISATION_REVIEW,
+            title='Organisation application reviewed',
+            message=(
+                f'Your application for {reviewed_profile.name} was '
+                f'{OrganisationProfile.Status(reviewed_profile.status).label.lower()}.'
+                + (
+                    f' Review note: {reviewed_profile.review_note}'
+                    if reviewed_profile.review_note
+                    else ''
+                )
+            ),
         )
         return Response(OrganisationReviewQueueSerializer(reviewed_profile).data)
 

@@ -10,6 +10,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from activity.models import Notification
+from activity.services import notify_user, record_audit_event
 from accounts.models import User
 
 from .models import (
@@ -200,7 +202,20 @@ class InfrastructureReportPublicationView(APIView):
             data=request.data,
         )
         serializer.is_valid(raise_exception=True)
+        previous_publication_state = report.is_public
         updated_report = cast(InfrastructureReport, serializer.save())
+        if updated_report.is_public != previous_publication_state:
+            record_audit_event(
+                request.user,
+                action='report.publication_changed',
+                entity_type='report',
+                entity_id=updated_report.pk,
+                summary=f'Report {updated_report.reference} publication changed.',
+                details={
+                    'from': previous_publication_state,
+                    'to': updated_report.is_public,
+                },
+            )
         return Response(
             {
                 'id': updated_report.pk,
@@ -225,9 +240,27 @@ class InfrastructureReportStatusTransitionView(APIView):
             many=False,
         )
         serializer.is_valid(raise_exception=True)
+        previous_status = report.status
         history = cast(
             InfrastructureReportStatusHistory,
             serializer.save(changed_by=request.user),
+        )
+        record_audit_event(
+            request.user,
+            action='report.status_changed',
+            entity_type='report',
+            entity_id=report.pk,
+            summary=f'Report {report.reference} status changed.',
+            details={'from': previous_status, 'to': report.status},
+        )
+        notify_user(
+            report.reporter,
+            kind=Notification.Kind.REPORT_STATUS,
+            title='Infrastructure report status updated',
+            message=(
+                f'Report {report.reference} is now '
+                f'{InfrastructureReport.Status(report.status).label.lower()}.'
+            ),
         )
         return Response(
             {

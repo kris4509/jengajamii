@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.test import APIClient, APITestCase
 
+from activity.models import AuditEvent, Notification
 from accounts.models import User
 from infrastructure.models import County
 from organisations.models import OrganisationProfile
@@ -220,7 +221,8 @@ class CampaignApiTests(APITestCase):
 
     def test_only_administrators_can_approve_and_public_responses_omit_private_data(self):
         campaign = self.create_campaign(Campaign.Status.PENDING)
-        self.api_client.force_authenticate(user=self.make_administrator())
+        administrator = self.make_administrator()
+        self.api_client.force_authenticate(user=administrator)
         review_url = reverse('campaigns:review', args=(campaign.pk,))
         approved = as_response(
             self.api_client.patch(
@@ -236,6 +238,14 @@ class CampaignApiTests(APITestCase):
 
         self.assertEqual(approved.status_code, status.HTTP_200_OK)
         self.assertEqual(response_mapping(approved)['review_note'], '')
+        notification = Notification.objects.get(recipient=self.owner)
+        self.assertEqual(notification.kind, Notification.Kind.CAMPAIGN_REVIEW)
+        self.assertIn('approved', notification.message)
+        audit_event = AuditEvent.objects.get(
+            entity_type=AuditEvent.EntityType.CAMPAIGN,
+            entity_id=campaign.pk,
+        )
+        self.assertEqual(audit_event.actor, administrator)
         self.assertEqual(len(response_list(public_list)), 1)
         self.assertEqual(public_detail.status_code, status.HTTP_200_OK)
         public_campaign = response_mapping(public_detail)

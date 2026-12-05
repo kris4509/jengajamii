@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.test import APIClient, APITestCase
 
+from activity.models import AuditEvent, Notification
 from accounts.models import User
 from campaigns.models import Campaign, CampaignCategory
 from organisations.models import OrganisationProfile
@@ -321,6 +322,20 @@ class ContributionApiTests(APITestCase):
         self.assertIsNotNone(response_mapping(fulfilled_money)['fulfilled_at'])
         self.assertEqual(response_mapping(fulfilled_goods)['status'], Contribution.Status.FULFILLED)
         self.assertEqual(response_mapping(declined)['status'], Contribution.Status.DECLINED)
+        self.assertEqual(
+            Notification.objects.filter(
+                recipient=self.citizen,
+                kind=Notification.Kind.CONTRIBUTION_STATUS,
+            ).count(),
+            5,
+        )
+        self.assertEqual(
+            AuditEvent.objects.filter(
+                entity_type=AuditEvent.EntityType.CONTRIBUTION,
+                action='contribution.status_changed',
+            ).count(),
+            5,
+        )
         self.assertEqual(public_campaign['fulfilled_monetary_amount'], '2500.00')
         self.assertEqual(public_campaign['fulfilled_contribution_count'], 2)
         self.assertNotIn('contributor_email', public_campaign)

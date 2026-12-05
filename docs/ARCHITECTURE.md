@@ -59,7 +59,14 @@ reported and are not independently verified by the platform.
 
 ### Platform
 
-Notifications and audit logs.
+In-app notifications are private to each recipient and cover report status changes, organisation
+application decisions, campaign decisions, and contribution status updates. Users can mark only
+their own notifications read. Email delivery is not part of this phase.
+
+Audit events capture moderation/status/publication actions across reports, organisation
+applications, campaigns and contributions. Events retain the acting account email and minimal
+before/after status metadata, not report or contribution descriptions. Only administrators can
+read the most recent 100 events through the API and account dashboard.
 
 ### AI Assistant
 
@@ -107,7 +114,7 @@ organisation-managed status transitions.
 
 ## API design
 
-REST resources use `/api/v1/` conventions. Infrastructure reports support authenticated creation, public listing/detail reads at `/api/v1/infrastructure/reports/`, authenticated owner-only reads at `/api/v1/infrastructure/my-reports/`, and verifier/administrator moderation reads at `/api/v1/infrastructure/moderation/reports/`. Public list reads accept search, category, status and location filters. Status transitions are restricted to field verifiers and administrators; publishing is administrator-only and limited to verified, referred, or resolved reports. Campaign resources include public approved-only list/detail reads at `/api/v1/campaigns/`, verified-organisation management at `/api/v1/campaigns/mine/`, and administrator review at `/api/v1/campaigns/review/`. Categories are publicly readable and administrator-managed through Django admin. Remaining resource groups will cover locations, notifications and audit logs.
+REST resources use `/api/v1/` conventions. Infrastructure reports support authenticated creation, public listing/detail reads at `/api/v1/infrastructure/reports/`, authenticated owner-only reads at `/api/v1/infrastructure/my-reports/`, and verifier/administrator moderation reads at `/api/v1/infrastructure/moderation/reports/`. Public list reads accept search, category, status and location filters. Status transitions are restricted to field verifiers and administrators; publishing is administrator-only and limited to verified, referred, or resolved reports. Campaign resources include public approved-only list/detail reads at `/api/v1/campaigns/`, verified-organisation management at `/api/v1/campaigns/mine/`, and administrator review at `/api/v1/campaigns/review/`. Categories are publicly readable and administrator-managed through Django admin.
 
 Contribution routes include citizen offer creation at
 `/api/v1/contributions/campaigns/<campaign_id>/`, private contributor history at
@@ -116,6 +123,11 @@ Contribution routes include citizen offer creation at
 management at `/api/v1/contributions/organisation/` with status updates at
 `/api/v1/contributions/organisation/<contribution_id>/status/`. Campaign public list/detail
 responses include fulfilled monetary totals and fulfilled offer counts only.
+
+Activity resources expose the signed-in user's notification inbox at
+`/api/v1/activity/notifications/`, allow marking an owned item read at
+`/api/v1/activity/notifications/<notification_id>/read/`, and restrict
+`/api/v1/activity/audit-events/` to administrator accounts.
 
 ## Planned file storage
 
