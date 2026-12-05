@@ -86,7 +86,7 @@ Create an admin account with `python manage.py createsuperuser`.
 
 ## 13. Environment variables
 
-Use the `.env.example` files. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for password-reset links. Never commit actual secrets. Production requires a real mail backend, same-site frontend/API deployment, and correctly configured CORS/CSRF, HTTPS, secret-key and HSTS settings.
+Use the `.env.example` files. For Groq, copy `backend/.env.example` to `backend/.env` and set `LLM_API_KEY` there; the example configures Groq's OpenAI-compatible chat-completions URL and the `llama-3.1-8b-instant` model. Never commit actual secrets or put them in frontend environment variables. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for password-reset links. Production requires a real mail backend, same-site frontend/API deployment, and correctly configured CORS/CSRF, HTTPS, secret-key and HSTS settings.
 
 ## 14. Tests
 

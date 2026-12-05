@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -54,6 +55,21 @@ class AssistantApiTests(APITestCase):
             format='json',
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    @override_settings(LLM_API_KEY='', LLM_API_URL='')
+    def test_unconfigured_provider_returns_service_unavailable(self):
+        self.client.force_authenticate(user=self.citizen)
+        response = self.client.post(
+            self.url,
+            {
+                'task': 'guidance',
+                'language': 'en',
+                'message': 'How can I support a local initiative?',
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(response.json()['detail'], 'The AI provider is not configured.')
 
     @patch('assistant.views.call_llm', return_value='Nyarisha hoja yako kwa lugha fupi.')
     def test_kiswahili_guidance_calls_provider_and_returns_result(self, call_llm):
