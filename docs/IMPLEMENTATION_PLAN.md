@@ -99,7 +99,7 @@
 - [x] Test all reporting, organisation, campaign and contribution workflows.
 - [x] Test uploads, validation, mobile responsiveness and broken links.
 - [x] Review API permissions, error handling and secrets.
-- [x] Add responsive JengaJamii hero/footer artwork and original, category-aware visuals across public report, campaign, organisation and impact pages without changing API privacy contracts.
+- [x] Integrate the approved generated photo collages as responsive, text-free crops across the hero, footer and major public pages; retain reusable SVGs and API privacy contracts.
 - [x] Resolve critical bugs.
 
 ## Phase 10 - Deployment and Demonstration

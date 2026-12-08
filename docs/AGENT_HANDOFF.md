@@ -32,7 +32,7 @@ deployment and demonstration, is next (not started yet).
 
 ## 5. Completed features
 
-Responsive branded homepage and module navigation. Original SVG artwork is used for the hero, responsive footer panorama, public report/campaign categories, organisation identity marks and impact page; public report photo URLs remain private. The interface also includes a persistent EN/SW language selector (translated navigation and selected homepage content only), and accessible dismissible toast feedback. Citizen registration, email login, server-side sessions, logout, CSRF protection, authenticated current-user account page, profile editing and single-use password reset links are implemented and covered by tests.
+Responsive branded homepage and module navigation. Approved AI-generated collage panels are cropped to remove baked-in promotional text and used as optimized photos for the hero, Infrastructure Watch, Community Aid, Explore Communities, public report/campaign categories, Impact and the footer panorama. Original SVG illustrations and organisation identity marks remain reusable; public report photo URLs remain private. The interface also includes a persistent EN/SW language selector (translated navigation and selected homepage content only), and accessible dismissible toast feedback. Citizen registration, email login, server-side sessions, logout, CSRF protection, authenticated current-user account page, profile editing and single-use password reset links are implemented and covered by tests.
 Infrastructure categories, county/sub-county/ward locations, reports, generated references and status-history storage are modeled and migrated.
 Run `python manage.py seed_reference_data` from `backend/` to idempotently add all 47 counties, representative sub-county/ward records for selected counties, and initial infrastructure/campaign categories. This is starter reference data, not a complete nationwide ward/sub-county directory.
 Authenticated report creation validates input, records the initial status event and accepts up to five JPEG/PNG/WebP images at 5 MiB each. The report form supports manual map pinning or browser geolocation after explicit permission; location is not collected in the background.
@@ -82,6 +82,7 @@ The development server proxies `/api` to Django at `http://localhost:8000`.
 cd backend
 python -m pip install -r requirements.txt
 python manage.py migrate
+python manage.py seed_reference_data
 python manage.py runserver
 ```
 
@@ -89,7 +90,7 @@ Create an admin account with `python manage.py createsuperuser`.
 
 ## 13. Environment variables
 
-Use the `.env.example` files. For Groq, copy `backend/.env.example` to `backend/.env` and set `LLM_API_KEY` there; the example configures Groq's OpenAI-compatible chat-completions URL and the `llama-3.1-8b-instant` model. Never commit actual secrets or put them in frontend environment variables. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for password-reset links. Production requires a real mail backend, same-site frontend/API deployment, and correctly configured CORS/CSRF, HTTPS, secret-key and HSTS settings.
+Use the `.env.example` files. For Groq, copy `backend/.env.example` to `backend/.env` and set `LLM_API_KEY` there; the example configures Groq's OpenAI-compatible chat-completions URL and the `llama-3.1-8b-instant` model (or for Gemini, use `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` with `LLM_MODEL=gemini-3.5-flash-lite`). Never commit actual secrets or put them in frontend environment variables. Set `FRONTEND_URL` and `DEFAULT_FROM_EMAIL` for password-reset links. Production requires a real mail backend, same-site frontend/API deployment, and correctly configured CORS/CSRF, HTTPS, secret-key and HSTS settings.
 
 ## 14. Tests
 

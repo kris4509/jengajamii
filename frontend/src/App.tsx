@@ -83,7 +83,8 @@ import { ToastProvider } from './components/Toast'
 import { useToast } from './components/toastContext'
 import brandLogo from './assets/brand/jengajamii-logo.webp'
 import {
-  CommunityCategoryArtwork,
+  CommunityCategoryPhoto,
+  CommunityExploreArtwork,
   CommunityImpactIllustration,
   CommunityAidIllustration,
   EmptyStateIllustration,
@@ -438,7 +439,7 @@ function HomePage() {
             <div className="home-card-grid">
               {recentReports.slice(0, 3).map((report) => (
                 <article className="home-report-card" key={report.id}>
-                  <CommunityCategoryArtwork category={report.category_name} />
+                  <CommunityCategoryPhoto category={report.category_name} />
                   <div className="home-card-meta">
                     <span className={`status-pill status-${report.status}`}>{report.status.replace('_', ' ')}</span>
                     <span className="report-ref">{report.reference}</span>
@@ -487,7 +488,7 @@ function HomePage() {
                 const progressPct = target > 0 ? Math.min(100, Math.round((fulfilled / target) * 100)) : 0
                 return (
                   <article className="home-campaign-card" key={campaign.id}>
-                    <CommunityCategoryArtwork category={campaign.category_name} />
+                    <CommunityCategoryPhoto category={campaign.category_name} />
                     <div className="home-card-meta">
                       <span className="aid-badge">{campaign.category_name}</span>
                       <span>{campaign.county_name ?? 'Kenya-wide'}</span>
@@ -648,18 +649,21 @@ function ExploreCommunitiesPage() {
 
   return (
     <Layout>
-      <section className="module-hero">
-        <div className="container narrow">
-          <p className="eyebrow">VERIFIED COMMUNITY DIRECTORY</p>
-          <h1>Explore Communities</h1>
-          <p>
-            Discover organisations approved to represent their community on JengaJamii.
-            Browse their public profiles and find campaigns that have passed administrator review.
-          </p>
-          <div className="hero-actions">
-            <Link className="button button-orange" to="/aid">Browse approved campaigns</Link>
-            <Link className="button button-outline" to="/impact">See platform activity</Link>
+      <section className="module-hero community-explore-hero">
+        <div className="container community-explore-grid">
+          <div className="narrow">
+            <p className="eyebrow">VERIFIED COMMUNITY DIRECTORY</p>
+            <h1>Explore Communities</h1>
+            <p>
+              Discover organisations approved to represent their community on JengaJamii.
+              Browse their public profiles and find campaigns that have passed administrator review.
+            </p>
+            <div className="hero-actions">
+              <Link className="button button-orange" to="/aid">Browse approved campaigns</Link>
+              <Link className="button button-outline" to="/impact">See platform activity</Link>
+            </div>
           </div>
+          <CommunityExploreArtwork />
         </div>
       </section>
       <section className="organisation-public-section" aria-labelledby="community-directory-title">
@@ -907,7 +911,7 @@ function InfrastructurePage() {
                   {reports.map((report) => (
                     <li key={report.id}>
                       <article className="public-report-card">
-                        <CommunityCategoryArtwork category={report.category_name} />
+                        <CommunityCategoryPhoto category={report.category_name} />
                         <div className="public-report-card-meta">
                           <span>{report.category_name}</span>
                           <span className={`report-status-badge report-status-${report.status}`}>
@@ -1102,7 +1106,7 @@ function InfrastructureReportDetailPage() {
           )}
           {report && !loading && (
             <article className="infrastructure-detail-card">
-              <CommunityCategoryArtwork category={report.category_name} />
+              <CommunityCategoryPhoto category={report.category_name} />
               <p className="eyebrow">APPROVED INFRASTRUCTURE REPORT</p>
               <div className="public-report-card-meta">
                 <span>{report.category_name}</span>
@@ -3738,7 +3742,7 @@ function CommunityAidPage() {
               {campaigns.map((campaign) => (
                 <li key={campaign.id}>
                   <article className="campaign-public-card">
-                    <CommunityCategoryArtwork category={campaign.category_name} />
+                    <CommunityCategoryPhoto category={campaign.category_name} />
                     <p className="eyebrow">
                       {campaign.category_name}{campaign.county_name ? ` · ${campaign.county_name}` : ''}
                     </p>
@@ -4152,7 +4156,7 @@ function CommunityCampaignDetailPage() {
           )}
           {!loading && !error && campaign && (
             <>
-              <CommunityCategoryArtwork category={campaign.category_name} />
+              <CommunityCategoryPhoto category={campaign.category_name} />
               <p className="eyebrow">
                 {campaign.category_name}{campaign.county_name ? ` · ${campaign.county_name}` : ''}
               </p>

@@ -10,10 +10,13 @@ JengaJamii is a modular monolith with separate React and Django applications:
 - SQLite is used only for initial local development when PostgreSQL is not configured.
 - Leaflet is used for public report mapping.
 - External LLM requests are made only by the backend.
-- The frontend includes original SVG hero, page-category and footer artwork, responsive
-  navigation, English/Kiswahili language context, and accessible transient toast feedback. Public
-  report photos remain excluded from public responses; no campaign or organisation image fields
-  are currently provided by the API.
+- The frontend combines reusable SVG illustrations with optimized, AI-generated photo crops for
+  the homepage hero, Infrastructure Watch, Community Aid, community directory, campaign/report
+  category cards, Impact and the footer panorama. The crops are stored under
+  `frontend/src/assets/community/`; branded hero imagery remains under `frontend/src/assets/brand/`.
+  Responsive navigation, English/Kiswahili language context and accessible transient toast
+  feedback are also frontend concerns. Public report photos remain excluded from public responses;
+  campaign and organisation APIs do not currently provide image fields.
 
 ## Initial module boundaries
 
