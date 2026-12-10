@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import os
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from dotenv import load_dotenv
 
@@ -94,15 +95,18 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-if os.getenv('DATABASE_URL'):
+database_url = os.getenv('DATABASE_URL', '').strip()
+if database_url:
+    parsed_db = urlparse(database_url)
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.getenv('POSTGRES_DB', 'jengajamii'),
-            'USER': os.getenv('POSTGRES_USER', 'jengajamii'),
-            'PASSWORD': os.getenv('POSTGRES_PASSWORD', ''),
-            'HOST': os.getenv('POSTGRES_HOST', 'localhost'),
-            'PORT': os.getenv('POSTGRES_PORT', '5432'),
+            'NAME': unquote(parsed_db.path.lstrip('/')) or os.getenv('POSTGRES_DB', 'jengajamii'),
+            'USER': unquote(parsed_db.username or '') or os.getenv('POSTGRES_USER', 'jengajamii'),
+            'PASSWORD': unquote(parsed_db.password or '') or os.getenv('POSTGRES_PASSWORD', ''),
+            'HOST': parsed_db.hostname or os.getenv('POSTGRES_HOST', 'localhost'),
+            'PORT': str(parsed_db.port or os.getenv('POSTGRES_PORT', '5432')),
+            'CONN_MAX_AGE': 60,
         }
     }
 else:
@@ -154,7 +158,7 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(os.getenv('DJANGO_MEDIA_ROOT', str(BASE_DIR / 'media')))
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173').rstrip('/')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@jengajamii.local')
 LLM_API_KEY = os.getenv('LLM_API_KEY', '')
@@ -182,6 +186,24 @@ CSRF_TRUSTED_ORIGINS = [
 
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = os.getenv('DJANGO_COOKIE_SAMESITE', 'Lax')
+CSRF_COOKIE_SAMESITE = os.getenv('DJANGO_COOKIE_SAMESITE', 'Lax')
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_SSL_REDIRECT = (
+    os.getenv('DJANGO_SECURE_SSL_REDIRECT', 'true').lower() == 'true'
+    if not DEBUG
+    else False
+)
+SECURE_HSTS_SECONDS = (
+    int(os.getenv('DJANGO_SECURE_HSTS_SECONDS', '31536000'))
+    if not DEBUG
+    else 0
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
+SECURE_HSTS_PRELOAD = not DEBUG
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
@@ -196,8 +218,27 @@ REST_FRAMEWORK = {
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+_email_host = os.getenv('EMAIL_HOST', '').strip()
+_email_backend = os.getenv(
+    'EMAIL_BACKEND',
+    'django.core.mail.backends.smtp.EmailBackend'
+    if _email_host
+    else 'django.core.mail.backends.console.EmailBackend',
+)
+if _email_backend == 'django.core.mail.backends.smtp.EmailBackend':
+    MAILERS = {
+        'default': {
+            'BACKEND': _email_backend,
+            'HOST': _email_host or 'localhost',
+            'PORT': int(os.getenv('EMAIL_PORT', '587')),
+            'USER': os.getenv('EMAIL_HOST_USER', ''),
+            'PASSWORD': os.getenv('EMAIL_HOST_PASSWORD', ''),
+            'USE_TLS': os.getenv('EMAIL_USE_TLS', 'true').lower() == 'true',
+        },
+    }
+else:
+    MAILERS = {
+        'default': {
+            'BACKEND': _email_backend,
+        },
+    }

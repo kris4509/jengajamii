@@ -52,7 +52,7 @@ Field-verifier assignment and deployment work remain incomplete.
 
 ## 7. Next task
 
-Phase 10: deployment and demonstration (on hold).
+Deploy frontend and backend to the target production hosting provider using `docs/DEPLOYMENT.md`.
 
 ## 8. Known bugs
 

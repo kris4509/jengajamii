@@ -1003,3 +1003,30 @@ class InfrastructureApiTests(APITestCase):
 
         self.assertEqual(rejected.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(accepted.status_code, status.HTTP_200_OK)
+
+
+class SeedManagementCommandTests(TestCase):
+    def test_seed_demo_data_refuses_when_debug_is_false(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from django.test import override_settings
+
+        with override_settings(DEBUG=False):
+            with self.assertRaises(CommandError):
+                call_command('seed_demo_data')
+
+    def test_seed_demo_data_is_idempotent_in_debug_mode(self):
+        from io import StringIO
+        from django.core.management import call_command
+        from django.test import override_settings
+
+        with override_settings(DEBUG=True):
+            call_command('seed_demo_data', stdout=StringIO())
+            call_command('seed_demo_data', stdout=StringIO())
+
+        self.assertEqual(County.objects.count(), 47)
+        self.assertEqual(
+            InfrastructureReport.objects.filter(reference__startswith='JJ-DEMO-').count(),
+            4,
+        )
+        self.assertTrue(User.objects.filter(email='citizen.demo@jengajamii.test').exists())

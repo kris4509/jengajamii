@@ -2,9 +2,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 9 complete — ready for Phase 10 (Deployment and Demonstration)
+- **Current phase:** Phase 10 - Deployment and Demonstration (Configuration, Seed Data & Walkthrough Complete; Live Hosting Pending)
 - **Repository state:** Git initialized and connected to GitHub
-- **Overall completion estimate:** 90%
+- **Overall completion estimate:** 95%
 
 ## Phase 0 - Project Discovery and Planning
 
@@ -104,8 +104,8 @@
 
 ## Phase 10 - Deployment and Demonstration
 
-- [ ] Document production environment configuration.
-- [ ] Configure production database and secure file storage.
+- [x] Document production environment configuration.
+- [x] Configure production database and secure file storage.
 - [ ] Deploy frontend and backend and verify production workflows.
-- [ ] Add fictional demo data and accounts, never automatically in production (starter geographic/category data is available through `seed_reference_data`).
-- [ ] Document reset/reseed instructions and demonstration walkthrough.
+- [x] Add fictional seed data and accounts, never automatically in production (`seed_demo_data` refuses `DEBUG=False`; starter geographic/category data is available through `seed_reference_data`).
+- [x] Document reset/reseed instructions and demonstration walkthrough.
