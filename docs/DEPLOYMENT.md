@@ -49,7 +49,27 @@ Copy `backend/.env.example` and configure all production values before starting 
    ```
    With `DJANGO_DEBUG=false`, a 50+ character `DJANGO_SECRET_KEY`, and `EMAIL_HOST` configured, `manage.py check --deploy` reports zero issues.
 
-## 3. Running in Production
+## 3. Deploying on Render (Recommended)
+
+A [render.yaml](file:///c:/Users/ADMIN/Desktop/jengajamii/render.yaml) Blueprint and [backend/build.sh](file:///c:/Users/ADMIN/Desktop/jengajamii/backend/build.sh) are included at the repository root.
+
+1. Push your latest commits to GitHub (`git push origin main`).
+2. In the **Render Dashboard**, click **New + → Blueprint** and connect your GitHub repository.
+3. Render will detect `render.yaml` and provision:
+   - `jengajamii-db` (PostgreSQL)
+   - `jengajamii-api` (Django + Gunicorn + WhiteNoise)
+   - `jengajamii-web` (React/Vite Static Site with `/api/*` rewrite to the API)
+4. In `jengajamii-api` → **Environment**, fill in the prompted values:
+   - `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`: set all three to your `jengajamii-web` URL (e.g., `https://jengajamii-web.onrender.com`).
+   - `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`: your SMTP settings for password reset emails.
+   - `LLM_API_KEY`: your Gemini (or Groq) API key.
+5. In `jengajamii-web` → **Redirects/Rewrites**, verify the `/api/*` rewrite destination matches your actual `jengajamii-api` URL (`https://<your-api-service>.onrender.com/api/*`).
+6. Open `jengajamii-api` → **Shell** to create your first administrator account:
+   ```bash
+   python manage.py createsuperuser
+   ```
+
+## 4. Manual Production Setup (Generic Linux / VPS)
 
 1. Build the frontend:
    ```bash
