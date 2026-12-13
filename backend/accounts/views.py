@@ -1,7 +1,7 @@
 from typing import cast
 from urllib.parse import urlencode
 
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.conf import settings
@@ -16,10 +16,13 @@ from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .models import User
 from .serializers import (
+    ChangePasswordInput,
+    ChangePasswordSerializer,
     LoginInput,
     LoginSerializer,
     PasswordResetConfirmInput,
@@ -55,6 +58,8 @@ class RegistrationView(APIView):
 @method_decorator(csrf_protect, name='dispatch')
 class LoginView(APIView):
     permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = 'auth'
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -149,6 +154,28 @@ class PasswordResetConfirmView(APIView):
         user.set_password(values['password'])
         user.save(update_fields=('password',))
         return Response({'detail': 'Password reset complete. You can now sign in.'})
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class ChangePasswordView(APIView):
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = 'auth'
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data,
+            context={'user': request.user},
+        )
+        serializer.is_valid(raise_exception=True)
+        values = cast(ChangePasswordInput, serializer.validated_data)
+        user = request.user
+        user.set_password(values['new_password'])
+        user.must_change_password = False
+        user.save(update_fields=('password', 'must_change_password'))
+        # Keep the current session signed in after the password hash changes.
+        update_session_auth_hash(request, user)
+        return Response(UserSerializer(user).data)
 
 
 class CurrentUserView(APIView):

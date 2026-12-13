@@ -45,7 +45,6 @@ class User(AbstractUser):
     class Role(models.TextChoices):
         CITIZEN = 'citizen', 'Citizen'
         ORGANISATION = 'organisation', 'Organisation'
-        FIELD_VERIFIER = 'field_verifier', 'Field verifier'
         ADMINISTRATOR = 'administrator', 'Administrator'
 
     username = None
@@ -56,6 +55,11 @@ class User(AbstractUser):
         choices=Role.choices,
         default=Role.CITIZEN,
         db_index=True,
+    )
+    must_change_password = models.BooleanField(
+        default=False,
+        help_text='Set for accounts created with a temporary password. '
+        'The user must choose a new password before using the platform.',
     )
 
     objects: UserManager[Self] = UserManager()

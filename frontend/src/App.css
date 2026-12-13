@@ -1579,9 +1579,19 @@
   text-align: center;
 }
 
-.auth-switch a {
+.auth-switch a,
+.auth-switch .link-button {
   color: var(--navy);
   font-weight: 800;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .form-error {

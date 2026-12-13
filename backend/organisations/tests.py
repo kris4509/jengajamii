@@ -179,7 +179,7 @@ class OrganisationApiTests(APITestCase):
         verifier = User.objects.create_user(
             email='organisation-verifier@example.org',
             password='A-strong-password-42',
-            role=User.Role.FIELD_VERIFIER,
+            role=User.Role.ORGANISATION,
         )
         verifier_client = APIClient()
         verifier_client.force_authenticate(user=verifier)

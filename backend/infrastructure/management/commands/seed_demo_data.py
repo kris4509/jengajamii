@@ -22,7 +22,7 @@ from organisations.models import OrganisationProfile
 
 DEMO_EMAILS = (
     'citizen.demo@jengajamii.test',
-    'verifier.demo@jengajamii.test',
+    'verifier.demo@jengajamii.test',  # legacy demo account; removed on reset
     'org.demo@jengajamii.test',
     'admin.demo@jengajamii.test',
 )
@@ -72,13 +72,6 @@ class Command(BaseCommand):
             role=User.Role.CITIZEN,
             password=password,
         )
-        verifier = self._get_or_create_user(
-            email='verifier.demo@jengajamii.test',
-            first_name='David',
-            last_name='Kamau',
-            role=User.Role.FIELD_VERIFIER,
-            password=password,
-        )
         org_user = self._get_or_create_user(
             email='org.demo@jengajamii.test',
             first_name='Faith',
@@ -126,7 +119,7 @@ class Command(BaseCommand):
             longitude=Decimal('34.773100'),
             status=InfrastructureReport.Status.VERIFIED,
             is_public=True,
-            actor=verifier,
+            actor=admin,
             note='Field check confirmed blocked culvert.',
         )
         self._ensure_report(

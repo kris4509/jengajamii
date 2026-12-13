@@ -4,7 +4,8 @@ export interface AuthUser {
   first_name: string
   last_name: string
   phone_number: string
-  role: 'citizen' | 'organisation' | 'field_verifier' | 'administrator'
+  role: 'citizen' | 'organisation' | 'administrator'
+  must_change_password: boolean
 }
 
 export interface ProfileInput {
@@ -377,6 +378,22 @@ export async function signIn(email: string, password: string): Promise<AuthUser>
     method: 'POST',
     body: { email, password },
   })
+  await refreshCsrfToken()
+  return user
+}
+
+export interface ChangePasswordInput {
+  current_password: string
+  new_password: string
+  new_password_confirm: string
+}
+
+export async function changePassword(input: ChangePasswordInput): Promise<AuthUser> {
+  const user = await request<AuthUser>(authUrl, 'change-password/', {
+    method: 'POST',
+    body: input,
+  })
+  // Django rotates the CSRF token when the session hash changes.
   await refreshCsrfToken()
   return user
 }

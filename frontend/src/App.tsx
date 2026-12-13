@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { Link, NavLink, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import type * as Leaflet from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { AuthProvider } from './auth/AuthContext'
+import { DashboardRedirect, RequireRole } from './auth/RoleRoutes'
 import {
   createCampaignContribution,
   createCampaign,
@@ -77,18 +78,19 @@ import type {
   UserNotification,
 } from './auth/api'
 import { useAuth } from './auth/useAuth'
+import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LanguageProvider } from './components/Language'
+import { Layout } from './components/Layout'
+import { PasswordInput } from './components/PasswordInput'
 import { useLanguage } from './components/languageContext'
 import { ToastProvider } from './components/Toast'
 import { useToast } from './components/toastContext'
-import brandLogo from './assets/brand/jengajamii-logo.webp'
 import {
   CommunityCategoryPhoto,
   CommunityExploreArtwork,
   CommunityImpactIllustration,
   CommunityAidIllustration,
   EmptyStateIllustration,
-  FooterCommunityPanorama,
   HeroCommunityIllustration,
   InfrastructureWatchIllustration,
   OrganisationIdentityMark,
@@ -97,176 +99,9 @@ import {
 import './App.css'
 
 const MAX_REPORT_IMAGES = 5
-const CURRENT_YEAR = new Date().getFullYear()
 const MAX_REPORT_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 const REPORT_IMAGE_FORMATS = ['image/jpeg', 'image/png', 'image/webp']
 type LeafletModule = typeof import('leaflet')
-
-function Brand({ inverted = false }: { inverted?: boolean }) {
-  return (
-    <Link
-      className={`brand ${inverted ? 'brand-inverted' : ''}`}
-      to="/"
-      aria-label="JengaJamii home"
-    >
-      <img
-        src={brandLogo}
-        alt="JengaJamii — Building stronger communities together"
-        className="brand-logo-img"
-      />
-    </Link>
-  )
-}
-
-function Layout({ children }: { children: ReactNode }) {
-  const { user, loading, error, refresh } = useAuth()
-  const { lang, setLang, t } = useLanguage()
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [unreadCount, setUnreadCount] = useState(0)
-
-  useEffect(() => {
-    if (!user) return
-    let active = true
-    getMyNotifications()
-      .then((items) => {
-        if (active) setUnreadCount(items.filter((item) => !item.read_at).length)
-      })
-      .catch(() => {
-        if (active) setUnreadCount(0)
-      })
-    return () => {
-      active = false
-    }
-  }, [user])
-
-  const displayedUnreadCount = user ? unreadCount : 0
-
-  return (
-    <div className="site-shell">
-      <header className="topbar">
-        <div className="container nav-wrap">
-          <Brand />
-          <nav className="main-nav" aria-label="Main navigation">
-            <NavLink to="/infrastructure">{t('nav.infrastructure')}</NavLink>
-            <NavLink to="/aid">{t('nav.aid')}</NavLink>
-            <NavLink to="/communities">{t('nav.explore')}</NavLink>
-            <NavLink to="/impact">{t('nav.impact')}</NavLink>
-            <NavLink to="/assistant">{t('nav.assistant')}</NavLink>
-          </nav>
-          <div className="nav-actions">
-            <div className="lang-switcher" role="group" aria-label="Language">
-              <button
-                type="button"
-                className={lang === 'en' ? 'is-active' : ''}
-                onClick={() => setLang('en')}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                className={lang === 'sw' ? 'is-active' : ''}
-                onClick={() => setLang('sw')}
-              >
-                SW
-              </button>
-            </div>
-            {user ? (
-              <Link className="nav-login" to="/dashboard">
-                <span>{t('nav.myAccount')}</span>
-                {displayedUnreadCount > 0 && (
-                  <span className="nav-unread-badge" aria-label={`${displayedUnreadCount} unread notifications`}>
-                    {displayedUnreadCount}
-                  </span>
-                )}
-              </Link>
-            ) : (
-              <Link className="nav-login" to="/login">{loading ? 'Loading…' : t('nav.signIn')}</Link>
-            )}
-            <button
-              type="button"
-              className="nav-toggle"
-              aria-expanded={mobileNavOpen}
-              aria-controls="mobile-nav"
-              aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              onClick={() => setMobileNavOpen((open) => !open)}
-            >
-              {mobileNavOpen ? 'Close' : 'Menu'}
-            </button>
-          </div>
-        </div>
-        {mobileNavOpen && (
-          <nav id="mobile-nav" className="mobile-nav" aria-label="Mobile navigation">
-            <div className="container mobile-nav-links">
-              <NavLink to="/infrastructure" onClick={() => setMobileNavOpen(false)}>{t('nav.infrastructure')}</NavLink>
-              <NavLink to="/aid" onClick={() => setMobileNavOpen(false)}>{t('nav.aid')}</NavLink>
-              <NavLink to="/communities" onClick={() => setMobileNavOpen(false)}>{t('nav.explore')}</NavLink>
-              <NavLink to="/impact" onClick={() => setMobileNavOpen(false)}>{t('nav.impact')}</NavLink>
-              <NavLink to="/assistant" onClick={() => setMobileNavOpen(false)}>{t('nav.assistant')}</NavLink>
-              <NavLink to="/help" onClick={() => setMobileNavOpen(false)}>Help</NavLink>
-              <NavLink to="/about" onClick={() => setMobileNavOpen(false)}>About</NavLink>
-            </div>
-          </nav>
-        )}
-      </header>
-      {error && (
-        <div className="auth-alert" role="alert">
-          <span>{error}</span>
-          <button type="button" onClick={() => void refresh()}>Retry</button>
-        </div>
-      )}
-      <main>{children}</main>
-      <footer className="footer">
-        <div className="footer-panorama">
-          <FooterCommunityPanorama />
-        </div>
-        <div className="container">
-          <div className="footer-grid">
-            <div className="footer-brand-col">
-              <div className="footer-logo-badge">
-                <Brand inverted />
-              </div>
-              <p className="footer-tagline">Building stronger communities together.</p>
-              <p className="footer-slogan">REPORT. SUPPORT. BUILD.</p>
-              <p className="disclaimer">
-                Independent Kenyan civic technology platform. Not an emergency or official government reporting channel.
-              </p>
-            </div>
-            <div>
-              <h3>Modules</h3>
-              <Link to="/infrastructure">Infrastructure Watch</Link>
-              <Link to="/infrastructure/report">Report an Issue</Link>
-              <Link to="/aid">Community Aid</Link>
-              <Link to="/communities">Explore Communities</Link>
-            </div>
-            <div>
-              <h3>Platform</h3>
-              <Link to="/impact">Impact &amp; Activity</Link>
-              <Link to="/assistant">AI Assistant</Link>
-              <Link to="/help">Help &amp; FAQs</Link>
-              <Link to="/about">About JengaJamii</Link>
-            </div>
-            <div>
-              <h3>Get involved</h3>
-              {user ? (
-                <Link to="/dashboard">My account dashboard</Link>
-              ) : (
-                <>
-                  <Link to="/login">Sign in</Link>
-                  <Link to="/register">Create a citizen account</Link>
-                </>
-              )}
-              <a href="mailto:hello@jengajamii.org">hello@jengajamii.org</a>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            <span>© {CURRENT_YEAR} JengaJamii. Independent community platform.</span>
-            <span>English · Kiswahili</span>
-          </div>
-        </div>
-      </footer>
-    </div>
-  )
-}
 
 function HomePage() {
   const { t } = useLanguage()
@@ -1562,7 +1397,6 @@ function InfrastructureReportPage() {
                     Nearby landmark or location details <span className="optional-label">(optional)</span>
                     <input
                       maxLength={255}
-                      placeholder="Estate, village, road, bridge, junction, school, hospital or landmark"
                       value={form.location_detail}
                       onChange={(event) => updateField('location_detail', event.target.value)}
                     />
@@ -1676,56 +1510,6 @@ function ProtectedReportRoute() {
   }
   if (!user) return <Navigate to="/login?next=%2Finfrastructure%2Freport" replace />
   return <InfrastructureReportPage />
-}
-
-function PasswordInput({
-  name,
-  autoComplete,
-  required,
-  value,
-  onChange,
-}: {
-  name: string
-  autoComplete: string
-  required?: boolean
-  value: string
-  onChange: (value: string) => void
-}) {
-  const [visible, setVisible] = useState(false)
-
-  return (
-    <div className="password-field-wrap">
-      <input
-        type={visible ? 'text' : 'password'}
-        name={name}
-        autoComplete={autoComplete}
-        required={required}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      <button
-        type="button"
-        className="password-toggle"
-        aria-label={visible ? 'Hide password' : 'Show password'}
-        aria-pressed={visible}
-        onClick={() => setVisible((current) => !current)}
-      >
-        {visible ? (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94" />
-            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.49" />
-            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
-            <line x1="1" y1="1" x2="23" y2="23" />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        )}
-      </button>
-    </div>
-  )
 }
 
 function LoginPage() {
@@ -2291,7 +2075,6 @@ function AccountDashboard() {
     }
   }
 
-  const isStaffModerator = user.role === 'administrator' || user.role === 'field_verifier'
   const isAdmin = user.role === 'administrator'
   const hasCommunityTab = user.role === 'citizen' || user.role === 'organisation'
 
@@ -2362,7 +2145,7 @@ function AccountDashboard() {
                 {user.role === 'organisation' ? 'Campaigns & Offers' : 'Aid & Organisation'}
               </button>
             )}
-            {isStaffModerator && (
+            {isAdmin && (
               <button
                 type="button"
                 className={`dashboard-tab ${activeTab === 'moderation' ? 'is-active' : ''}`}
@@ -2541,9 +2324,9 @@ function AccountDashboard() {
             </div>
           )}
 
-          {activeTab === 'moderation' && isStaffModerator && (
+          {activeTab === 'moderation' && isAdmin && (
             <div className="dashboard-tab-panel">
-              <InfrastructureModerationPanel canPublish={user.role === 'administrator'} />
+              <InfrastructureModerationPanel canPublish />
             </div>
           )}
         </div>
@@ -4517,15 +4300,6 @@ function InfrastructureModerationPanel({ canPublish }: { canPublish: boolean }) 
   )
 }
 
-function ProtectedAccountRoute() {
-  const { user, loading } = useAuth()
-  if (loading) {
-    return <Layout><div className="container loading-state" role="status">Loading your account…</div></Layout>
-  }
-  if (!user) return <Navigate to="/login" replace />
-  return <AccountDashboard />
-}
-
 function renderInlineMarkdown(text: string): ReactNode[] {
   const parts: ReactNode[] = []
   const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g
@@ -4891,7 +4665,20 @@ function AppRoutes() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
-      <Route path="/dashboard" element={<ProtectedAccountRoute />} />
+      <Route path="/dashboard" element={<DashboardRedirect />} />
+      <Route
+        path="/citizen/dashboard"
+        element={<RequireRole role="citizen"><AccountDashboard /></RequireRole>}
+      />
+      <Route
+        path="/organisation/dashboard"
+        element={<RequireRole role="organisation"><AccountDashboard /></RequireRole>}
+      />
+      <Route
+        path="/admin/dashboard"
+        element={<RequireRole role="administrator"><AccountDashboard /></RequireRole>}
+      />
+      <Route path="/change-password" element={<ChangePasswordPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

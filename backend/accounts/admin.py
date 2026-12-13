@@ -18,6 +18,7 @@ class UserAdmin(BaseUserAdmin):
             {
                 'fields': (
                     'role',
+                    'must_change_password',
                     'is_active',
                     'is_staff',
                     'is_superuser',

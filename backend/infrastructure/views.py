@@ -157,14 +157,13 @@ class CitizenInfrastructureReportListView(generics.ListAPIView):
 
 
 class CanTransitionInfrastructureReportStatus(BasePermission):
-    message = 'Only field verifiers and administrators can change report status.'
+    message = 'Only administrators can change report status.'
 
     def has_permission(self, request, view):
         del view
         return (
             request.user.is_authenticated
-            and request.user.role
-            in (User.Role.FIELD_VERIFIER, User.Role.ADMINISTRATOR)
+            and request.user.role == User.Role.ADMINISTRATOR
         )
 
 

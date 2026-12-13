@@ -13,6 +13,12 @@ class LoginInput(TypedDict):
     password: str
 
 
+class ChangePasswordInput(TypedDict):
+    current_password: str
+    new_password: str
+    new_password_confirm: str
+
+
 class PasswordResetRequestInput(TypedDict):
     email: str
 
@@ -27,7 +33,15 @@ class PasswordResetConfirmInput(TypedDict):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ('id', 'email', 'first_name', 'last_name', 'phone_number', 'role')
+        fields = (
+            'id',
+            'email',
+            'first_name',
+            'last_name',
+            'phone_number',
+            'role',
+            'must_change_password',
+        )
         read_only_fields = fields
 
 
@@ -126,3 +140,41 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
                 {field: 'Unexpected field.' for field in sorted(unknown_fields)}
             )
         return super().to_internal_value(data)
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    validated_data: ChangePasswordInput
+
+    current_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password_confirm = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
+        unknown_fields = set(data) - set(self.fields)
+        if unknown_fields:
+            raise serializers.ValidationError(
+                {field: 'Unexpected field.' for field in sorted(unknown_fields)}
+            )
+        return super().to_internal_value(data)
+
+    def validate(self, attrs):
+        user = self.context['user']
+        if not user.check_password(attrs['current_password']):
+            raise serializers.ValidationError(
+                {'current_password': 'The current password is incorrect.'}
+            )
+        if attrs['new_password'] != attrs['new_password_confirm']:
+            raise serializers.ValidationError(
+                {'new_password_confirm': 'Passwords do not match.'}
+            )
+        if attrs['new_password'] == attrs['current_password']:
+            raise serializers.ValidationError(
+                {'new_password': 'Choose a password different from the current one.'}
+            )
+        try:
+            validate_password(attrs['new_password'], user=user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({'new_password': error.messages}) from error
+        return attrs
