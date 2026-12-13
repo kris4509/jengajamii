@@ -74,9 +74,17 @@ SUBCOUNTIES_AND_WARDS = {
         'Kisumu East': ['Kajulu', 'Kolwa East', 'Manyatta B', 'Nyalenda A', 'Kolwa Central'],
     },
     'Nakuru': {
+        'Bahati': ['Dundori', 'Kabatini', 'Kiamaina', 'Lanet/Umoja', 'Bahati'],
+        'Gilgil': ['Gilgil', 'Elementaita', 'Mbaruk/Eburu', 'Malewa West', 'Murindat'],
+        'Kuresoi North': ['Kiptororo', 'Nyota', 'Sirikwa', 'Kamara'],
+        'Kuresoi South': ['Amalo', 'Keringet', 'Kiptagich', 'Tinet'],
+        'Molo': ['Mariashoni', 'Elburgon', 'Turi', 'Molo'],
+        'Naivasha': ['Biashara', 'Hells Gate', 'Lake View', 'Maiella', 'Mai Mahiu', 'Olkaria', 'Naivasha East', 'Viwandani'],
         'Nakuru Town East': ['Biashara', 'Kivumbini', 'Flamingo', 'Menengai', 'Nakuru East'],
         'Nakuru Town West': ['Barut', 'London', 'Kaptembwo', 'Kapkures', 'Rhoda', 'Shaabab'],
-        'Naivasha': ['Biashara', 'Hells Gate', 'Lake View', 'Mai Mahiu', 'Viwandani'],
+        'Njoro': ['Mau Narok', 'Mauche', 'Kihingo', 'Nessuit', 'Lare', 'Njoro'],
+        'Rongai': ['Menengai West', 'Soin', 'Visoi', 'Mosop', 'Solai'],
+        'Subukia': ['Subukia', 'Waseges', 'Kabazi'],
     },
     'Uasin Gishu': {
         'Ainabkoi': ['Kapsoya', 'Kaptagat', 'Ainabkoi/Olare'],

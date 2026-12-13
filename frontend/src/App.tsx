@@ -1562,6 +1562,7 @@ function InfrastructureReportPage() {
                     Nearby landmark or location details <span className="optional-label">(optional)</span>
                     <input
                       maxLength={255}
+                      placeholder="Estate, village, road, bridge, junction, school, hospital or landmark"
                       value={form.location_detail}
                       onChange={(event) => updateField('location_detail', event.target.value)}
                     />

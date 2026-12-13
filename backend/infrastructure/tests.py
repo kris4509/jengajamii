@@ -1030,3 +1030,101 @@ class SeedManagementCommandTests(TestCase):
             4,
         )
         self.assertTrue(User.objects.filter(email='citizen.demo@jengajamii.test').exists())
+
+
+class NakuruLocationHierarchyTests(APITestCase):
+    def test_nakuru_has_11_subcounties_and_55_wards_and_preserves_existing_reports(self):
+        from io import StringIO
+        from django.core.management import call_command
+
+        call_command('seed_reference_data', stdout=StringIO())
+
+        nakuru = County.objects.get(name='Nakuru')
+        subcounties_response = self.client.get(
+            reverse('infrastructure:subcounties', args=(nakuru.pk,)),
+        )
+        self.assertEqual(subcounties_response.status_code, status.HTTP_200_OK)
+        subcounties = subcounties_response.json()
+        self.assertEqual(len(subcounties), 11)
+
+        expected_counts = {
+            'Bahati': 5,
+            'Gilgil': 5,
+            'Kuresoi North': 4,
+            'Kuresoi South': 4,
+            'Molo': 4,
+            'Naivasha': 8,
+            'Nakuru Town East': 5,
+            'Nakuru Town West': 6,
+            'Njoro': 6,
+            'Rongai': 5,
+            'Subukia': 3,
+        }
+        self.assertEqual(
+            {item['name'] for item in subcounties},
+            set(expected_counts.keys()),
+        )
+
+        total_wards = 0
+        for subcounty in subcounties:
+            wards_response = self.client.get(
+                reverse('infrastructure:wards', args=(subcounty['id'],)),
+            )
+            self.assertEqual(wards_response.status_code, status.HTTP_200_OK)
+            wards = wards_response.json()
+            self.assertEqual(len(wards), expected_counts[subcounty['name']])
+            total_wards += len(wards)
+        self.assertEqual(total_wards, 55)
+
+        # Create an existing report with an original Nakuru ward and re-run seed_reference_data
+        reporter = User.objects.create_user(
+            email='nakuru-reporter@example.org',
+            password='StrongPassword!2026',
+        )
+        category = InfrastructureCategory.objects.get(name='Roads & Bridges')
+        original_ward = Ward.objects.get(
+            subcounty__county=nakuru,
+            subcounty__name='Nakuru Town East',
+            name='Flamingo',
+        )
+        existing_report = InfrastructureReport.objects.create(
+            reporter=reporter,
+            category=category,
+            ward=original_ward,
+            location_detail='Section 58 junction near Flamingo',
+            title='Blocked drainage at junction',
+            description='Existing report before reseed.',
+        )
+
+        # Idempotent reseed must not duplicate wards or alter existing reports
+        call_command('seed_reference_data', stdout=StringIO())
+        existing_report.refresh_from_db()
+        self.assertEqual(existing_report.ward_id, original_ward.pk)
+        self.assertEqual(Ward.objects.filter(subcounty__county=nakuru).count(), 55)
+
+        # Submit a new report using one of the newly added Nakuru sub-counties/wards
+        njoro_ward = Ward.objects.get(
+            subcounty__county=nakuru,
+            subcounty__name='Njoro',
+            name='Mau Narok',
+        )
+        self.client.force_authenticate(user=reporter)
+        create_response = self.client.post(
+            reverse('infrastructure:report-list'),
+            {
+                'category': category.pk,
+                'ward': njoro_ward.pk,
+                'location_detail': 'Mau Narok trading centre bridge',
+                'title': 'Damaged culvert near bridge',
+                'description': 'Water spilling over road edge.',
+                'latitude': '-0.600000',
+                'longitude': '35.983333',
+            },
+            format='json',
+        )
+        self.assertEqual(create_response.status_code, status.HTTP_201_CREATED)
+        created = InfrastructureReport.objects.get(pk=create_response.json()['id'])
+        self.assertEqual(created.ward_id, njoro_ward.pk)
+        self.assertEqual(created.ward.subcounty.name, 'Njoro')
+        self.assertEqual(created.ward.subcounty.county.name, 'Nakuru')
+        self.assertEqual(created.location_detail, 'Mau Narok trading centre bridge')
